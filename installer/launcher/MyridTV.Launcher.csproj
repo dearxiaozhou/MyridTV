@@ -11,10 +11,10 @@
     <Product>MyridTV</Product>
     <Company>MyridTV</Company>
     <FileDescription>MyridTV Launcher</FileDescription>
-    <Version>0.16.7</Version>
-    <FileVersion>0.16.7</FileVersion>
-    <AssemblyVersion>0.16.7</AssemblyVersion>
-    <InformationalVersion>0.16.7</InformationalVersion>
+    <Version>0.16.8</Version>
+    <FileVersion>0.16.8</FileVersion>
+    <AssemblyVersion>0.16.8</AssemblyVersion>
+    <InformationalVersion>0.16.8</InformationalVersion>
     <ApplicationIcon>..\..\_internal\static\images\myrid-icon.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

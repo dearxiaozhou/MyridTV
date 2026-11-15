@@ -164,7 +164,7 @@
   }
 
   function readVersion() {
-    var v = 'V0.16.7';
+    var v = 'V0.16.8';
     try {
       var p = host();
       var el = p && p.document && p.document.querySelector('.app-version');
