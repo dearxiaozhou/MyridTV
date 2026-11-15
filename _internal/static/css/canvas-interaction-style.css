@@ -438,7 +438,7 @@ html body .shell:not(.no-canvas) select:not(:disabled):is(:hover, :focus, :focus
    需求来源：RH-API（应用与工作流 / 可用模型）两组切换按钮确定的绿框交互，
    推广到设置类页面的全部按钮 —— 资产库标签组（图片资产/提示词库/技能）、
    RH-API 动作按钮（验证地址/验证协议/选择模型/拉取模型/创建）、
-   ComfyUI 设置的动作按钮（同步文件名/删除/保存配置）与工作模式标签组（工作流/测试画布）。
+   ComfyUI 设置的动作按钮（同步文件名/删除/保存配置）。原「工作流/测试画布」工作模式标签组已删除。
    与上方全局选中态共用 --x-selected-* 变量，深浅主题自动适配。
    放在文件末尾以保证覆盖各组件自带的中性 hover 规则（它们多为 !important）。
 
@@ -1010,10 +1010,11 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
    danger/accent/active/运行态各有专属档，照旧排除。
    2026-10-29 二改：白名单写法天生会漏（.asset-tab 写错过一次，tc-view-tab/previz-llm-toggle
    等 12 个类漏过一轮），猜不完用户会点到哪个按钮。改成【全量兜底】——button / [role=button]
-   直接覆盖，原白名单保留只用于 span/div 实现的伪按钮（.dock-icon/.rh-key-item 之类）；
+   直接覆盖，原白名单保留只用于 span/div 实现的伪按钮（.dock-icon 之类；
+   .rh-key-item 是纯容器不是按钮，2026-11-16 已移出，否则鼠标一上去就套按钮 hover 紫边）；
    排除链同步扩到旧版验证过的完整档（danger/删除类/accent 发送类/已保存态），避免误伤专属配色。 */
 @layer studio-theme {
-  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle, .rh-key-item):not(:disabled):not([aria-disabled="true"]):is(:hover, [aria-expanded="true"]):not(.active):not(.selected):not(.is-on):not(.is-objects):not(.primary):not(.run-btn):not(.save-btn):not(.loop-smart-run):not(.cascade-run-btn):not(.danger):not(.danger-btn):not(.btn-danger):not(.delete-btn):not(.tc-btn-danger):not(.mini-x):not(.node-delete):not(.image-delete):not(.canvas-delete):not(.tb-winclose):not(.style-tile-del):not(.is-running):not(.is-stop):not(.is-ap-running):not(.is-wf-cloud):not(.canvas-pin-btn):not(.canvas-color-swatch):not(.audio-play-button):not(.speech-generate):not(.api-page-save-btn):not(.api-link-btn):not(#agentSendBtn):not(.agent-send):not(.smart-agent-send):not(.is-saved):not(.canvas-open):not([aria-selected="true"]):not([aria-pressed="true"]):not(.pv-inline-top .shared-native-select-trigger) {
+  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle):not(:disabled):not([aria-disabled="true"]):is(:hover, [aria-expanded="true"]):not(.active):not(.selected):not(.is-on):not(.is-objects):not(.primary):not(.run-btn):not(.save-btn):not(.loop-smart-run):not(.cascade-run-btn):not(.danger):not(.danger-btn):not(.btn-danger):not(.delete-btn):not(.tc-btn-danger):not(.mini-x):not(.node-delete):not(.image-delete):not(.canvas-delete):not(.tb-winclose):not(.style-tile-del):not(.is-running):not(.is-stop):not(.is-ap-running):not(.is-wf-cloud):not(.canvas-pin-btn):not(.canvas-color-swatch):not(.audio-play-button):not(.speech-generate):not(.api-page-save-btn):not(.api-link-btn):not(#agentSendBtn):not(.agent-send):not(.smart-agent-send):not(.is-saved):not(.canvas-open):not([aria-selected="true"]):not([aria-pressed="true"]):not(.pv-inline-top .shared-native-select-trigger) {
     background:var(--x-hover-strong, var(--x-hover-bg)) !important;
     color:var(--x-text) !important;
     border-color:var(--x-selected-line) !important;
@@ -1029,7 +1030,7 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
      hover 现在是「实色深底 + 1px 亮边」，选中必须比它更强，否则交互层级是反的。
      这里只叠加强底 + 亮边，源头 82 条 .active 规则的字体/尺寸语义原样保留；
      要全局回调只改 design-tokens 里那 7 个 --x-selected-strong。 */
-  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle, .rh-key-item):not(:disabled):not([aria-disabled="true"]):is(.active, [aria-pressed="true"], [aria-selected="true"], .selected, .is-on, .is-objects):not(.primary):not(.run-btn):not(.save-btn):not(.loop-smart-run):not(.cascade-run-btn):not(.danger):not(.danger-btn):not(.btn-danger):not(.delete-btn):not(.tc-btn-danger):not(.mini-x):not(.node-delete):not(.image-delete):not(.canvas-delete):not(.tb-winclose):not(.style-tile-del):not(.is-running):not(.is-stop):not(.is-ap-running):not(.is-wf-cloud):not(.canvas-pin-btn):not(.canvas-color-swatch):not(.audio-play-button):not(.speech-generate):not(.api-page-save-btn):not(.api-link-btn):not(#agentSendBtn):not(.agent-send):not(.smart-agent-send):not(.is-saved):not(.canvas-open):not(.asset-mini-btn):not(.pv-inline-top .shared-native-select-trigger) {
+  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle):not(:disabled):not([aria-disabled="true"]):is(.active, [aria-pressed="true"], [aria-selected="true"], .selected, .is-on, .is-objects):not(.primary):not(.run-btn):not(.save-btn):not(.loop-smart-run):not(.cascade-run-btn):not(.danger):not(.danger-btn):not(.btn-danger):not(.delete-btn):not(.tc-btn-danger):not(.mini-x):not(.node-delete):not(.image-delete):not(.canvas-delete):not(.tb-winclose):not(.style-tile-del):not(.is-running):not(.is-stop):not(.is-ap-running):not(.is-wf-cloud):not(.canvas-pin-btn):not(.canvas-color-swatch):not(.audio-play-button):not(.speech-generate):not(.api-page-save-btn):not(.api-link-btn):not(#agentSendBtn):not(.agent-send):not(.smart-agent-send):not(.is-saved):not(.canvas-open):not(.asset-mini-btn):not(.pv-inline-top .shared-native-select-trigger) {
     background:var(--x-selected-strong, var(--x-selected-fill)) !important;
     color:var(--x-selected-text) !important;
     border-color:var(--x-selected-line) !important;
@@ -1040,7 +1041,7 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
      提到强调色文字档做「还能再点」的反馈。走 box-shadow 而非 outline-color：
      上一条规则已用 !important 钉死 outline，特异性碾压，改 outline 赢不了；
      box-shadow 上一条没声明，不存在竞争。 */
-  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle, .rh-key-item):is(.active, [aria-pressed="true"], [aria-selected="true"], .selected, .is-on, .is-objects):not(:disabled):not([aria-disabled="true"]):hover {
+  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .upload-node-btn, .canvas-bottom-button, .agent-select-btn, .shared-native-select-trigger, .canvas-agent-test-btn, .unified-option, .agent-select-opt, .canvas-dock-item, .canvas-back-btn, .canvas-title-dropdown, .smart-crop-action, .smart-node-action, .tb-menu, .speech-picker, .filter-preset-trigger, .canvas-agent-icon-btn, .asset-tab, .canvas-asset-tab, .style-tile, .tc-view-tab, .prompt-template-tab, .model-protocol-select, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .menu-btn, .picker-cat-tab, .canvas-cover-btn, .previz-llm-toggle):is(.active, [aria-pressed="true"], [aria-selected="true"], .selected, .is-on, .is-objects):not(:disabled):not([aria-disabled="true"]):hover {
     box-shadow:inset 0 0 0 1px var(--x-selected-text) !important;
   }
   /* 2026-10-29 老王：底部工具簇「开启态」鼠标上去同样纹丝不动 —— 上面那条排除链里的
@@ -1063,7 +1064,37 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
 
      治法：按钮类 hover 一律不做几何位移（颜色足够表达反馈）。只排除真正靠
      hover 缩放做视觉的翻页箭头；伪元素（.port:hover::after 等）不受影响。 */
-  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .canvas-bottom-button, .canvas-dock-item, .smart-node-action, .smart-crop-action, .canvas-agent-chip, .canvas-agent-ic-main, .canvas-agent-ic-opt, .unified-option, .agent-select-opt, .tc-view-tab, .prompt-template-tab, .canvas-asset-tab, .picker-cat-tab, .menu-btn, .canvas-cover-btn, .rh-key-item, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .previz-llm-toggle, .model-protocol-select, .canvas-title-cap, .direct-option, .canvas-title-dropdown, .canvas-back-btn, .smart-back):hover:not(.preview-nav-btn) {
+  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .canvas-bottom-button, .canvas-dock-item, .smart-node-action, .smart-crop-action, .canvas-agent-chip, .canvas-agent-ic-main, .canvas-agent-ic-opt, .unified-option, .agent-select-opt, .tc-view-tab, .prompt-template-tab, .canvas-asset-tab, .picker-cat-tab, .menu-btn, .canvas-cover-btn, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .previz-llm-toggle, .model-protocol-select, .canvas-title-cap, .direct-option, .canvas-title-dropdown, .canvas-back-btn, .smart-back):hover:not(.preview-nav-btn) {
     transform:none !important;
+  }
+}
+@layer studio-theme {
+  /* 2026-11-16 老王：平台切换按钮是自绘标签按钮，未选中时不吃全局按钮的紫描边/紫框；
+     选中态只留自绘的 1px 紫框 + 淡紫底，不要叠 outline 变双框。 */
+  html body.api-layout-horizontal .provider-list .provider-card:not(.active):hover {
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-color: var(--x-line-strong) !important;
+    background: var(--x-hover-bg) !important;
+  }
+  html body.api-layout-horizontal .provider-list .provider-card.active {
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+@layer studio-interaction {
+  /* 2026-11-16 老王：右侧工作流标题输入框不要底色。
+     全局 `html body :is(input:not(...))` 的 `background-color:var(--x-soft) !important`
+     写在 @layer studio-interaction 里 —— 层内 important 会压过任何未分层的 important，
+     所以在 comfyui-settings.css 里就算用 ID 选择器也压不住（实测仍是 --x-soft）。
+     必须在同一层内、用更高特异性覆盖。 */
+  html body #workflowTitleInput.workflow-title-input,
+  html body #workflowTitleInput.workflow-title-input:hover,
+  html body #workflowTitleInput.workflow-title-input:focus {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
   }
 }

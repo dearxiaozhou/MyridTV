@@ -22,6 +22,13 @@
                     document.documentElement.classList.add('theme-dark');
                 }
             } catch(e) {}
+            /* 统一设置面板的 iframe 比独立窗口窄，CSS 需要绕过窄屏单列断点。
+               独立打开本页时不带 embed 参数，仍走原来的响应式布局。 */
+            try {
+                if (new URLSearchParams(location.search).get('embed') === 'settings') {
+                    document.documentElement.classList.add('in-settings-panel');
+                }
+            } catch(e) {}
         })();
     </script>
     <script src="/static/vendor/js/tailwindcss-cdn.js?v=2026.06.21"></script>
@@ -49,13 +56,13 @@
                     <div class="side-card workflow-panel workflow-panel-comfy">
                         <div class="side-title">ComfyUI 本地路径</div>
                         <div id="comfyInstancesList" style="display:flex;flex-direction:column;gap:6px"></div>
+                        <div class="example-hint" title="运行工作流时若 ComfyUI 未启动，软件会按此目录自动拉起并继续任务（默认连接 127.0.0.1:8188）" style="font-size:10.5px;color:var(--faint);line-height:1.5;font-weight:600">示例：D:\ComfyUI</div>
                         <div style="display:flex;gap:6px">
                             <button class="upload-btn" type="button" onclick="saveComfyInstances()" style="flex:1;border-style:solid;background:var(--panel);color:var(--text);border-color:var(--text)">
                                 <i data-lucide="save" class="w-3.5 h-3.5"></i><span>保存</span>
                             </button>
                         </div>
-                        <div title="运行工作流时若 ComfyUI 未启动，软件会按此目录自动拉起并继续任务（默认连接 127.0.0.1:8188）" style="font-size:10.5px;color:var(--faint);line-height:1.5;font-weight:600">示例：D:\ComfyUI</div>
-                    </div>
+                                            </div>
 
                     <div class="side-card workflow-panel workflow-panel-comfy">
                         <div class="side-title" data-i18n="comfy.workflowList">工作流列表</div>
@@ -66,17 +73,6 @@
                         <input id="uploadInput" type="file" accept="application/json" style="display:none" onchange="onUpload(event)">
                     </div>
 
-                    <div class="side-card" id="previewCard">
-                        <div class="preview-title-row">
-                            <i data-lucide="eye" class="w-4 h-4" style="color:var(--muted)"></i>
-                            <div class="preview-title" data-i18n="comfy.nodePreview">画布节点预览</div>
-                            <div class="preview-pill" data-i18n="comfy.live">实时</div>
-                        </div>
-                        <div class="preview-desc" data-i18n="comfy.previewDesc">这个工作流在画布 Comfy 节点上将显示出的控件，可直接填写并点击「运行测试」。</div>
-                        <div id="previewContent">
-                            <div class="preview-empty" data-i18n="comfy.previewEmpty">勾选节点输入字段后<br>预览将出现在这里</div>
-                        </div>
-                    </div>
                 </aside>
 
                 <main class="content">
@@ -106,10 +102,6 @@
                                     </button>
                                 </div>
                             </div>
-                            <div class="workspace-mode-tabs">
-                                <button id="workspaceGraphTab" type="button" class="active" onclick="setWorkspaceMode('graph')" data-i18n="comfy.workflow">工作流</button>
-                                <button id="workspaceCanvasTab" type="button" onclick="setWorkspaceMode('canvas')" data-i18n="comfy.testCanvas">测试画布</button>
-                            </div>
                         </div>
                         <div class="graph-svg-wrap" style="position:relative">
                             <svg id="graphSvg" class="graph-svg"></svg>
@@ -122,13 +114,20 @@
                             <div id="popupBackdrop" class="popup-backdrop" style="display:none" onclick="closeNodePopup()"></div>
                             <div id="nodePopup" class="popup-panel" style="display:none"></div>
                         </div>
-                        <div id="miniCanvasHost" style="display:none"></div>
                     </div>
-                    <div id="nodesToggle" class="nodes-toggle" style="display:none" onclick="toggleNodeList()">
-                        <i data-lucide="list" class="w-3.5 h-3.5"></i>
-                        <span id="nodesToggleText" data-i18n="comfy.showNodeList">显示完整节点列表</span>
+                    <!-- 老王 2026-11-15：画布节点预览从左侧栏移到画布下方 -->
+                    <div class="side-card canvas-preview-below" id="previewCard">
+                        <div class="preview-title-row">
+                            <i data-lucide="eye" class="w-4 h-4" style="color:var(--muted)"></i>
+                            <div class="preview-title" data-i18n="comfy.nodePreview">画布节点预览</div>
+                            <div class="preview-pill" data-i18n="comfy.live">实时</div>
+                        </div>
+                        <div class="preview-desc" data-i18n="comfy.previewDesc">这个工作流在画布 Comfy 节点上将显示出的控件，可直接填写并点击「运行测试」。</div>
+                        <div id="previewContent">
+                            <div class="preview-empty" data-i18n="comfy.previewEmpty">勾选节点输入字段后<br>预览将出现在这里</div>
+                        </div>
                     </div>
-                    <div id="nodeList" class="node-list hidden"></div>
+                    <div id="nodeList" class="node-list hidden" style="display:none"></div>
                 </main>
 
             </div>

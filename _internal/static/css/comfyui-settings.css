@@ -1084,3 +1084,157 @@ body.theme-dark .sidebar {
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;
 }
 .source-candidate:hover{border-color:var(--wf-v2-line-strong);background:var(--wf-v2-panel-3)}
+
+/* 2026-11-15 老王：画布节点预览从左侧栏移到画布下方。
+   左侧栏只保留 ComfyUI 本地路径 + 工作流列表；预览卡片撑满右栏，
+   字段表单限制在舒适宽度，别被拉成一条超长输入框。 */
+#previewCard.canvas-preview-below { width:100%; flex:0 0 auto; }
+#previewCard.canvas-preview-below #previewContent { max-width:560px; }
+
+/* 2026-11-15 老王：设置窗口里的「本地工作流」被压成一条。
+   根因：设置面板 iframe 的视口只有约 960px，命中本文件三处
+   <=1100px / <=980px 的响应式断点，.layout 被改成 grid-template-columns:1fr，
+   左栏被拉满整宽、图谱画布和节点预览掉到下方，只能看到上半截。
+   这里只对 embed=settings 的 iframe 强制恢复「左卡片 + 右画布」两列，
+   独立打开本页（舞台弹窗/直接访问）仍保留原来的窄屏单列行为。 */
+html.in-settings-panel .page {
+    padding:16px 14px 36px !important;
+    min-height:0 !important;
+    overflow-x:hidden !important;
+}
+html.in-settings-panel .wrap { margin:0 !important; }
+html.in-settings-panel .page-head { padding:0 2px 14px !important; }
+html.in-settings-panel .page-head .title { font-size:20px !important; }
+html.in-settings-panel .page-head .sub { margin-top:4px !important; max-width:none !important; }
+html.in-settings-panel .layout {
+    grid-template-columns:248px minmax(0,1fr) !important;
+    gap:12px !important;
+    margin-top:4px !important;
+}
+html.in-settings-panel .sidebar {
+    position:static !important;
+    max-height:none !important;
+    overflow:visible !important;
+}
+html.in-settings-panel .content { min-width:0 !important; }
+html.in-settings-panel .content-head { padding:14px 18px !important; }
+html.in-settings-panel .content-head .editor-title { font-size:17px !important; }
+html.in-settings-panel .graph-svg-wrap { height:520px !important; }
+html.in-settings-panel #previewContent { max-height:none !important; }
+html.in-settings-panel #previewCard.canvas-preview-below #previewContent { max-width:100%; }
+
+/* 2026-11-16 老王：与其它设置页统一大标题与内容区留白（含设置面板 iframe 场景） */
+.page, html.in-settings-panel .page { padding: 24px !important; }
+.page-head,
+html.in-settings-panel .page-head { padding: 20px !important; align-items: flex-start !important; }
+.page-head .title,
+html.in-settings-panel .page-head .title { font-size: 18px !important; font-weight: 900 !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
+
+/* 2026-11-16 老王：所有框线内边距统一 20px（含设置面板 iframe 场景） */
+.side-card, .content-head, .graph-card { padding: 20px !important; }
+html.in-settings-panel .side-card,
+html.in-settings-panel .content-head,
+html.in-settings-panel .graph-card { padding: 20px !important; }
+
+/* 2026-11-16 老王：本地工作流侧栏两处修正
+ * 1) 「ComfyUI 本地路径」和「工作流列表」两张卡之间有 10px 间隙，露出的是页面底色
+ *    （--x-page #15191c，比卡片 --x-card #23292d 深一档），夹在两条卡片边中间
+ *    就成了一道黑条。这里把间隙收成 0、让边框互叠 1px，两块拼成一块、
+ *    接缝处只剩一条分割线，中间不再漏底色。
+ * 2) 工作流列表原本 max-height:312px + overflow:auto，条目被内部滚一遍，
+ *    还额外吃了 10px 横向 margin、再被滚动条占走 8px，于是比上方分割线窄一截。
+ *    改成自适应高度（不内部滚动、整页滚），横向边距归零，条目宽度与分割线齐平。 */
+html.in-settings-panel .layout .sidebar,
+.layout .sidebar {
+    gap: 0 !important;
+    /* 列表不再内部滚动后侧栏会长过视口，sticky 吸顶会把底部（上传按钮）截掉；
+       页面本身可滚，改成普通定位跟着页面一起滚。 */
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+.sidebar .side-card:first-child {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+.sidebar .side-card + .side-card {
+    margin-top: -1px !important;
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+}
+
+.workflow-panel-comfy > :not(.side-title),
+html.in-settings-panel .workflow-panel-comfy > :not(.side-title) {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+.workflow-panel-comfy .workflow-list,
+html.in-settings-panel .workflow-panel-comfy .workflow-list {
+    max-height: none !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+}
+
+/* 2026-11-16 老王：工作流条目再压一档高度（48 → 约 39）。
+ * 原来 8px 内边距 + 30px 图标 + 两行文字把条目顶到 48，
+ * 列表一长就得一直滚；压到 6px 内边距 + 24px 图标，行高收紧，条目更紧凑。 */
+.workflow-panel-comfy .workflow-card,
+html.in-settings-panel .workflow-panel-comfy .workflow-card {
+    padding: 5px 8px !important;
+    min-height: 0 !important;
+    gap: 7px !important;
+}
+.workflow-panel-comfy .workflow-card .workflow-icon,
+html.in-settings-panel .workflow-panel-comfy .workflow-card .workflow-icon {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 3px !important;
+}
+.workflow-panel-comfy .workflow-card .workflow-icon svg,
+.workflow-panel-comfy .workflow-card .workflow-icon i {
+    width: 13px !important;
+    height: 13px !important;
+}
+.workflow-panel-comfy .workflow-card .workflow-name {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+}
+.workflow-panel-comfy .workflow-card .workflow-meta {
+    margin-top: 0 !important;
+    line-height: 1.2 !important;
+}
+.workflow-panel-comfy .workflow-list,
+html.in-settings-panel .workflow-panel-comfy .workflow-list {
+    gap: 6px !important;
+}
+
+/* 2026-11-16 老王：侧栏两张卡的标题占了 44px 高度（`.side-title{min-height:44px}`），
+ * 而标题文字本身只有 16px，中间全是空占位。这里把 min-height 放开，
+ * 让标题就是「一行字 + 10px 呼吸 + 分割线」，两张卡标题统一。
+ * 同时把卡内各块的上下间距从 20px 收到 16px。 */
+.workflow-panel-comfy > .side-title,
+html.in-settings-panel .workflow-panel-comfy > .side-title {
+    min-height: 0 !important;
+    height: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    /* 左右不留 12px：标题文字与下方分割线、输入框左边缘对齐 */
+    padding: 0 0 10px !important;
+    line-height: 1.35 !important;
+}
+
+.workflow-panel-comfy > :not(.side-title),
+html.in-settings-panel .workflow-panel-comfy > :not(.side-title) {
+    margin-top: 8px !important;
+    margin-bottom: 8px !important;
+}
+
+/* 2026-11-16 老王：示例说明那行的上下间距再减一半（16 → 8） */
+.workflow-panel-comfy > .example-hint,
+html.in-settings-panel .workflow-panel-comfy > .example-hint {
+    /* 上下相邻块各自带 8px 外边距，这里归零后两侧间距正好 8px（原来 16px 的一半） */
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}

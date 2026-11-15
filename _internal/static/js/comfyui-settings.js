@@ -129,6 +129,7 @@ let previewValues = {};         // field_id -> 发给后端的值（图片：com
 let previewRandomActive = {};   // field_id -> 筛子运行时是否激活；未设置时默认激活
 let previewImageUrls = {};      // field_id -> 浏览器可显示的本地 URL（仅图片字段）
 let runResult = null;           // url 或 null
+/* 老王 2026-11-15：测试画布模式与切换菜单已删除，工作模式固定为工作流图谱 */
 let workspaceMode = 'graph';
 let miniView = { k: 1, x: 0, y: 0 };
 let miniCards = {};
@@ -154,7 +155,6 @@ const saveBtn = document.getElementById('saveBtn');
 const reloadBtn = document.getElementById('reloadBtn');
 const nodeListEl = document.getElementById('nodeList');
 const previewCard = document.getElementById('previewContent');
-const miniCanvasHost = document.getElementById('miniCanvasHost');
 
 function normalizeComfyWorkflowEntries(list){
     const seen = new Set();
@@ -884,7 +884,6 @@ function updateField(fieldId, key, value, sourceEl){
     if(key === 'name' || key === 'min' || key === 'max' || key === 'step' || key === 'default' || key === 'options' || key === 'random_enabled'){
         syncMiniTestNodes();
         renderPreview();
-        if(workspaceMode === 'canvas') renderMiniCanvasPreview(miniCanvasHost, true);
         // 浮窗内编辑时不要重建当前输入框，否则每输入一个字符都会失焦。
         if(popupNodeId === f.node && !sourceInPopup) refreshPopupBody();
         return;
@@ -942,10 +941,9 @@ async function onRenameFile(){
     }
 }
 
-function setWorkspaceMode(mode){
-    workspaceMode = mode === 'canvas' ? 'canvas' : 'graph';
-    document.getElementById('workspaceGraphTab')?.classList.toggle('active', workspaceMode === 'graph');
-    document.getElementById('workspaceCanvasTab')?.classList.toggle('active', workspaceMode === 'canvas');
+/* 测试画布已删除：保留函数名兼容旧调用，永远只显示工作流图谱 */
+function setWorkspaceMode(){
+    workspaceMode = 'graph';
     renderWorkspaceView();
 }
 
@@ -956,11 +954,8 @@ function renderEditor(){
         if(reloadBtn) reloadBtn.style.display = 'none';
         nodeListEl.innerHTML = '';
         document.getElementById('graphCard').style.display = 'none';
-        document.getElementById('nodesToggle').style.display = 'none';
-        if(miniCanvasHost) miniCanvasHost.style.display = 'none';
         return;
     }
-    document.getElementById('nodesToggle').style.display = workspaceMode === 'graph' ? 'flex' : 'none';
     workflowTitleInput.value = currentConfig.title || selectedName.replace('.json','');
     subEl.textContent = tf('comfy.nodeStats', {nodes:Object.keys(currentWorkflow).length, fields:currentConfig.fields.length}) + (isBuiltin ? ` · ${tr('comfy.builtin')}` : '');
     deleteBtn.style.display = isBuiltin ? 'none' : 'inline-flex';
@@ -1256,13 +1251,7 @@ function closeNodePopup(){
     document.getElementById('popupBackdrop').style.display = 'none';
 }
 
-function toggleNodeList(){
-    const list = document.getElementById('nodeList');
-    const txt = document.getElementById('nodesToggleText');
-    const hidden = list.classList.toggle('hidden');
-    txt.textContent = hidden ? tr('comfy.showNodeList') : tr('comfy.hideNodeList');
-}
-
+/* 「显示完整节点列表」标签已删除：节点字段配置改由画布节点弹窗承担 */
 // Esc 关闭浮窗
 document.addEventListener('keydown', e => {
     if(e.key === 'Escape' && popupNodeId) closeNodePopup();
@@ -1427,7 +1416,6 @@ function togglePreviewRandom(fieldId){
     if(!fieldSupportsRandom(f)) return;
     previewRandomActive[fieldId] = !isPreviewRandomActive(fieldId);
     renderPreview();
-    if(workspaceMode === 'canvas') renderMiniCanvasPreview(miniCanvasHost, true);
 }
 
 function applyActiveRandomValues(fields){
@@ -1533,25 +1521,10 @@ function miniLine(aKey, bKey){
     return `<div class="mini-line" style="left:${x1}px;top:${y1}px;width:${len}px;transform:rotate(${deg}deg)"></div>`;
 }
 
+/* 老王 2026-11-15：测试画布删除后只剩工作流图谱，不再有模式切换与 mini-canvas 渲染 */
 function renderWorkspaceView(){
     const graphWrap = document.querySelector('.graph-svg-wrap');
-    const nodesToggle = document.getElementById('nodesToggle');
-    document.getElementById('workspaceGraphTab')?.classList.toggle('active', workspaceMode === 'graph');
-    document.getElementById('workspaceCanvasTab')?.classList.toggle('active', workspaceMode === 'canvas');
-    if(!currentWorkflow){
-        if(graphWrap) graphWrap.style.display = 'none';
-        if(miniCanvasHost) miniCanvasHost.style.display = 'none';
-        return;
-    }
-    if(workspaceMode === 'canvas'){
-        if(graphWrap) graphWrap.style.display = 'none';
-        if(nodesToggle) nodesToggle.style.display = 'none';
-        renderMiniCanvasPreview(miniCanvasHost, true);
-    } else {
-        if(graphWrap) graphWrap.style.display = 'block';
-        if(miniCanvasHost) miniCanvasHost.style.display = 'none';
-        if(nodesToggle) nodesToggle.style.display = 'flex';
-    }
+    if(graphWrap) graphWrap.style.display = currentWorkflow ? 'block' : 'none';
 }
 
 function renderMiniCanvasPreview(target = previewCard, large = false){
@@ -1802,7 +1775,7 @@ async function onRun(){
     if(btn){ btn.disabled = true; btn.querySelector('span').textContent = tr('comfy.runningTest'); }
     setStatus(tr('comfy.runningTest'));
     try {
-        const baseFields = workspaceMode === 'canvas' ? fieldsFromMiniCanvas() : {...previewValues};
+        const baseFields = {...previewValues};
         const runFields = applyActiveRandomValues(baseFields);
         const res = await fetch(`/api/workflows/${encodeURIComponent(selectedName)}/run`, {
             method:'POST',

@@ -1,7 +1,7 @@
 (function(){
     if(!window.StudioI18n) return;
     window.StudioI18n.register({
-        "api.title": { zh: "API+在线工作流配置", en: "API + Online Workflow Configuration" },
+        "api.title": { zh: "API 设置", en: "API Settings" },
         "api.subtitle": { zh: "管理平台地址、模型列表和 Key。Key 写入后端 env，页面不会回显完整内容。", en: "Manage provider URLs, model lists, and keys. Keys are saved to the backend env and are never fully shown here." },
         "api.addProvider": { zh: "新增平台", en: "Add Provider" },
         "api.getApi": { zh: "获取API", en: "Get API" },
@@ -70,7 +70,7 @@
         "api.saving": { zh: "保存中...", en: "Saving..." },
         "api.saveFailed": { zh: "保存失败", en: "Save failed" },
         "api.saved": { zh: "已保存，模型列表会立即同步到画布。", en: "Saved. Model lists sync to Canvas immediately." },
-        "api.providersTitle": { zh: "自定义平台列表", en: "Custom Platforms" },
+        "api.providersTitle": { zh: "平台", en: "Platforms" },
         "api.editorSub": { zh: "配置基础信息、API Key 和可用模型", en: "Configure basics, API key, and available models" },
         "api.basicInfo": { zh: "基本信息", en: "Basic Info" },
         "api.basicHint": { zh: "平台显示名、唯一 ID 和请求地址", en: "Display name, unique ID, and base URL" },

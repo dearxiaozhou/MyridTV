@@ -2824,3 +2824,396 @@ html.theme-light body .api-model-tab:hover {
     .rh-view-tabs { width:100%; }
     .rh-view-tab { flex:1; justify-content:center; }
 }
+
+/* === 2026-11-15 横向平台菜单（Windows 风格标签条）===
+   老王：原来的「带框横条 + 一排 30px 药丸」太丑。改成顶部横向标签：
+   一条底部分隔线、扁平文字标签、选中项 2px 强调色下划线、名字前状态点、右端 + 号。
+   历史样式里 .layout / .sidebar / .provider-list 被多层 !important 覆盖过，
+   这里用高特异性选择器 + !important 在文件末尾统一收口。 */
+html body.api-layout-horizontal .page .wrap .layout {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    grid-template-columns:none !important;
+    gap:0 !important;
+}
+html body.api-layout-horizontal .page .wrap .layout > .sidebar {
+    position:static !important;
+    top:auto !important;
+    max-height:none !important;
+    width:100% !important;
+    flex:0 0 auto !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:0 !important;
+    padding:0 !important;
+    margin:0 0 16px !important;
+    background:transparent !important;
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+}
+html body.api-layout-horizontal .page .wrap .layout > .sidebar > .side-section-title {
+    flex:0 0 auto !important;
+    min-height:0 !important;
+    padding:0 0 9px 2px !important;
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    color:var(--faint) !important;
+    font-size:11px !important;
+    font-weight:700 !important;
+    letter-spacing:.06em !important;
+    text-transform:none !important;
+    white-space:nowrap !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list {
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    align-items:stretch !important;
+    gap:2px !important;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    padding:0 !important;
+    margin:0 !important;
+    border:0 !important;
+    border-bottom:1px solid var(--line) !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    scrollbar-width:none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list::-webkit-scrollbar { display:none !important; }
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card {
+    position:relative !important;
+    flex:0 0 auto !important;
+    width:auto !important;
+    min-width:0 !important;
+    height:38px !important;
+    min-height:38px !important;
+    padding:0 14px !important;
+    margin:0 !important;
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:8px !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    color:var(--muted) !important;
+    font-size:12.5px !important;
+    white-space:nowrap !important;
+    transform:none !important;      /* hover 不做几何位移 */
+    transition:color .14s ease, background-color .14s ease !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card::after {
+    content:'' !important;
+    position:absolute !important;
+    left:10px !important;
+    right:10px !important;
+    bottom:0 !important;
+    height:2px !important;
+    background:transparent !important;
+    border-radius:2px 2px 0 0 !important;
+    display:block !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card:hover {
+    background:var(--x-hover-bg, var(--soft)) !important;
+    color:var(--text) !important;
+    /* 不能写 border:0：hover 时边框消失会让按钮少 2px，鼠标边缘反复进出就抖 */
+    border:1px solid var(--x-line-strong) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card.active,
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card.active:hover {
+    background:transparent !important;
+    color:var(--text) !important;
+    border:1px solid var(--x-strong) !important;
+    outline:0 !important;
+    box-shadow:none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card.active::after {
+    background:var(--accent) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-meta,
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-protocol-pill,
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-status-label,
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-drag-handle,
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-mark {
+    display:none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-info {
+    display:inline-flex !important;
+    min-width:0 !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-name {
+    font-size:12.5px !important;
+    font-weight:500 !important;
+    color:inherit !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card.active .provider-name {
+    font-weight:600 !important;
+    color:var(--text) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-side-meta {
+    display:inline-flex !important;
+    align-items:center !important;
+    order:-1 !important;
+    min-width:0 !important;
+    margin:0 !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card .provider-status-dot {
+    width:6px !important;
+    height:6px !important;
+    flex:none !important;
+    margin:0 !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-add-inline {
+    flex:0 0 38px !important;
+    width:38px !important;
+    height:38px !important;
+    min-height:38px !important;
+    margin-left:auto !important;
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    color:var(--muted) !important;
+    box-shadow:none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-add-inline:hover {
+    color:var(--text) !important;
+    background:var(--x-hover-bg, var(--soft)) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout > .content {
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:calc(100vh - 200px) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .api-config-steps { display:none !important; }
+@media (max-width:720px) {
+    html body.api-layout-horizontal .page .wrap .layout > .sidebar > .side-section-title { display:none !important; }
+}
+
+/* 2026-11-15 老王：页头「平台 N」数量标签删除，删除/保存按钮移到它原来的位置；
+   编辑器顶部整条（大标题 / 当前：XX / 按钮栏）整条删除。按钮 id 与 class 不变，
+   deleteBtn 的显隐仍由 api-settings.js 控制。 */
+.head-actions {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    flex:0 0 auto;
+}
+
+/* 2026-11-16 老王：工作流卡片左侧自定义缩略图按比例撑满卡片高度、上下对齐；
+   第一列由固定 60px 改成自适应，缩略图变宽后名称/备注输入框自然压窄，
+   卡片整体宽度不变。无图卡片仍保持原来的 60×80 占位框。
+   注：缩略图高度由 grid 行高 stretch 决定，img 用 height:100% 会因父高度 auto
+   解析失败（上一版就是这么没生效的），改用 aspect-ratio + 绝对定位填充。 */
+/* 列宽固定 88px：缩略图宽度必须和网格列一致，否则按比例算出的宽度会溢出压住表单 */
+/* 必须 !important：line 2310 还有一条 66px 的 !important 收敛档 */
+.rh-config-card { grid-template-columns:88px minmax(0,1fr) auto !important; }
+.rh-thumb { min-width:60px; padding:0; }
+.rh-thumb.has-image {
+    position:relative;
+    align-self:stretch;    /* 高度撑满右侧表单，上下对齐 */
+    /* 必须 !important：基础样式里还有一条 .rh-thumb{width:66px!important;height:84px!important} */
+    width:88px !important;
+    min-width:88px !important;
+    height:auto !important;
+    aspect-ratio:auto !important;
+}
+.rh-thumb.has-image img {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-width:none;
+    object-fit:cover;
+    display:block;
+}
+
+/* 2026-11-16 老王：平台列表标题改「平台」（字号/字重/字距同「基本信息」），去掉中间分割线；
+   平台按钮改成图3那种紫框圆角按钮（实线整圈），末尾 + 号改虚线按钮。
+   二改：整块平台区加一圈外框线、上下留白一致；未选中的按钮用普通边框色，不再紫框高亮。 */
+html body.api-layout-horizontal .page .wrap .layout > .sidebar {
+    border: 1px solid var(--x-line) !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
+    margin: 0 0 16px !important;
+    background: transparent !important;
+    /* 框只包住内容，别被列表的 flex:1 撑高 */
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout > .sidebar > .side-section-title {
+    /* 深色主题跟「基本信息」标题同为纯白；浅色主题在下面单独回落 */
+    color: #fff !important;
+    /* 与「基本信息」标题一致：14px / 900 / .03em（不是 12px 小标题档） */
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    letter-spacing: .03em !important;
+    text-transform: uppercase !important;
+    /* 标题与平台按钮之间一条分割线 */
+    padding: 0 2px 10px !important;
+    border-bottom: 1px solid var(--x-line) !important;
+}
+html:not(.studio-theme-dark) body.api-layout-horizontal .page .wrap .layout > .sidebar > .side-section-title {
+    color: var(--x-text) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list {
+    border-bottom: 0 !important;
+    gap: 6px !important;
+    padding: 8px 0 0 !important;
+    flex: 0 0 auto !important;
+    /* 基础样式里有 min-height:120px + max-height:100vh-250px，把外框顶成大片空白 */
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: hidden !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--x-line-strong) !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--x-muted) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    /* 业务 CSS 里有 .provider-card:hover{transform:translateY(-1px)}，鼠标在边缘会反复进出抖动 */
+    transform: none !important;
+    transition: background-color .14s ease, color .14s ease, border-color .14s ease !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card::after { content: none !important; }
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card:hover {
+    background: var(--x-hover-bg) !important;
+    color: var(--x-text) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card:is(:hover, :active) {
+    transform: none !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-card.active {
+    background: var(--x-selected-fill) !important;
+    color: var(--x-text) !important;
+    border-color: var(--x-strong) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-add-inline {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    border: 1px dashed var(--x-line-strong) !important;
+    border-radius: 6px !important;
+    color: var(--x-muted) !important;
+}
+html body.api-layout-horizontal .page .wrap .layout .provider-list .provider-add-inline:hover {
+    border-color: var(--x-strong) !important;
+    color: var(--x-text) !important;
+    background: transparent !important;
+}
+
+/* 2026-11-16 老王：模型一排两组（mod-list 原本不是 grid，所以设了列也没生效）；
+   标签与输入框同一行、不换行；两个控件统一 32px 高。 */
+/* 用更高特异性压掉 @media (max-width:980px) 里的 1fr：
+   设置面板 iframe 视口约 960px，正命中那个断点，否则永远单列。 */
+html body.api-layout-horizontal .models-settings-block .mod-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+}
+.mod-row {
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 10px 34px 10px 10px !important;   /* 右侧给删除按钮留位 */
+    min-height: 0 !important;
+    border-radius: 10px !important;
+}
+.mod-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.mod-lab {
+    flex: 0 0 52px;
+    width: 52px;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--faint);
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+.mod-ctl {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.mod-ctl .model-value-input,
+.mod-ctl .mod-sel,
+.mod-ctl .mod-name {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 8px !important;
+}
+.mod-ctl .model-protocol-select,
+.mod-ctl select {
+    flex: 0 0 auto;
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 8px !important;
+}
+.mod-row .ic-mini {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    margin: 0 !important;
+    width: 22px !important;
+    height: 22px !important;
+}
+
+/* 2026-11-16 老王：编辑按钮对齐「名称」输入框、删除按钮对齐「备注」框。
+   行高推算：名称 label 约 20px + 输入框 30px + gap 7 + 路径行 16 + gap 7 = 78~80。 */
+.rh-card-actions {
+    padding-top: 20px !important;   /* 跳过「名称」label，让编辑键顶到输入框上沿 */
+    gap: 30px !important;           /* 编辑键 30 高 + 间隔 30 = 删除键落在备注框上沿 */
+}
+
+/* 2026-11-16 老王：设置窗口再窄也不许把表单压成两排；
+   内层保底 930：设置面板 iframe 宽约 954，减去自身竖向滚动条 10px 后可用 944，
+   930 预留余量 → 常态不出横向条，只有真被压窄时才出（条已主题化）。 */
+html, body { min-width: 930px; }
+body { overflow-x: auto; }
+
+/* 2026-11-16 老王：设置内所有页面大标题统一 18px / 900、内容区留白统一 24px。
+   必须带 html body.api-layout-horizontal 抬特异性，否则压不过 body.prism-api-page 的 24px !important。 */
+html body.api-layout-horizontal .page { padding: 24px !important; }
+html body.api-layout-horizontal .page-head { padding: 20px !important; align-items: flex-start !important; }
+html body.api-layout-horizontal .page-head .title {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.01em !important;
+    color: var(--x-text) !important;
+}
+
+/* 2026-11-16 老王：所有框线内边距统一 20px，标题距边框 20px，不再贴着边 */
+html body.api-layout-horizontal .block { padding: 20px !important; }

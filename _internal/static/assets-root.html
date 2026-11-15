@@ -25,6 +25,12 @@
                     document.documentElement.classList.remove('theme-light');
                 }
             } catch(e) {}
+            /* 2026-11-16 老王：嵌进统一设置面板时给 html 挂标记，底部底色跟卡片同色 */
+            try {
+                if (new URLSearchParams(location.search).get('embed') === 'settings') {
+                    document.documentElement.classList.add('st-embed-bg');
+                }
+            } catch(e) {}
         })();
     </script>
     <script src="/static/js/theme.js?cb=card-hover-seven-v01317&v=2026.10.01.speech9"></script>
@@ -40,13 +46,14 @@
            （5/990/1168 行），特异性 (0,1,2)，普通 body 规则（含 !important）也压不过它；
            素材库的解法是 asset-manager.css:855 用同选择器 + !important 且文件在后加载获胜。
            此处内联 <style> 在 theme.css 之后，同选择器同重要性 → 后加载者胜。 */
-        body { margin:0; min-height:100vh; background:var(--x-page); color:var(--text); }
-        html.studio-theme-dark body { background:var(--x-page) !important; }
+        body { margin:0; min-height:100vh; background:var(--x-card); color:var(--text); }
+        html.studio-theme-dark body { background:var(--x-card) !important; }
         .ar-page, .ar-page *, .ar-page *::before, .ar-page *::after { box-sizing: border-box; }
-        .ar-page { width:100%; height:100%; overflow-y:auto; overflow-x:hidden; padding:20px 22px 24px; color:var(--text); background:transparent; }
-        .ar-title { font-size:19px; font-weight:700; letter-spacing:.4px; }
+        .ar-page { width:100%; height:100%; overflow-y:auto; overflow-x:hidden; padding:24px; color:var(--text); background:transparent; }
+        .ar-title { font-size:18px; font-weight:900; line-height:1.2; letter-spacing:-.01em; }
         .ar-sub { margin-top:5px; font-size:13px; color:var(--muted); line-height:1.6; }
-        .ar-card { margin-top:14px; padding:14px 16px 16px; border:1px solid var(--line); border-radius:12px; background:var(--x-card); }
+        .ar-head { margin:0 0 14px; padding:20px 20px 0; }
+        .ar-card { margin-top:0; padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--x-card); }
         .ar-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
         .ar-row:first-of-type { margin-top:14px; }
         .ar-k { font-size:12.5px; color:var(--muted); flex:0 0 auto; }
@@ -74,13 +81,23 @@
         .ar-section { margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); }
         .ar-bar { margin-top:8px; height:6px; border-radius:999px; background:rgba(127,127,127,.2); overflow:hidden; }
         .ar-bar > i { display:block; height:100%; width:0; background:var(--accent); transition:width .3s ease; }
+    
+        /* 2026-11-16 老王：嵌进设置面板时，最底层跟卡片同色（--x-card），不跟独立窗口用页面底色 */
+        html.st-embed-bg,
+        html.st-embed-bg body { background: var(--x-card) !important; }
+        /* 2026-11-16 老王：body 高度不足时露出的是 html 的黑底，这里把 html 也锁成卡片色。
+           特异性 (0,1,1) 与 html.studio-theme-dark 相同、且排在其后 → 稳赢。 */
+        html:root { background: var(--x-card) !important; }
+        .ar-page { min-height: 100%; }
     </style>
 </head>
-<body>
-    <div class="ar-page">
-        <section class="ar-card">
+<body style="background:var(--x-card) !important">
+    <div class="ar-page" style="background:transparent !important">
+        <div class="ar-head">
             <div class="ar-title">资产目录</div>
             <div class="ar-sub">所有生成物（图片/视频/音频/Blender 预演）都放这。改完重启 MyridTV 才生效。</div>
+        </div>
+        <section class="ar-card">
 
             <div class="ar-row"><span class="ar-k">当前目录</span><span class="ar-path" id="arCurrentDir">读取中…</span></div>
             <div class="ar-row"><span class="ar-tag" id="arSourceTag">—</span><span class="ar-meta" id="arMeta"></span></div>

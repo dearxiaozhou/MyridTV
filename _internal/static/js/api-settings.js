@@ -81,7 +81,6 @@ const imageModelList = document.getElementById('imageModelList');
 const chatModelList = document.getElementById('chatModelList');
 const videoModelList = document.getElementById('videoModelList');
 const audioModelList = document.getElementById('audioModelList');
-const apiConfigSteps = document.getElementById('apiConfigSteps');
 let activeModelTab = 'image';
 const VOLCENGINE_DEFAULT_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3';
 const VOLCENGINE_DEFAULT_PROJECT_NAME = 'default';
@@ -2467,7 +2466,17 @@ function renderRhEntryThumbnail(kind, entry){
     const src = thumbnail || candidates[0] || '';
     if(!src) return `<i data-lucide="${icon}" class="w-5 h-5"></i>`;
     const fallbacks = thumbnail ? candidates : candidates.slice(1);
-    return `<img src="${escapeAttr(src)}" alt="" data-rh-thumb-fallbacks="${escapeAttr(fallbacks.join('|'))}" onerror="fallbackRhEntryThumbnail(this,'${icon}')">`;
+    return `<img src="${escapeAttr(src)}" alt="" data-rh-thumb-fallbacks="${escapeAttr(fallbacks.join('|'))}" onload="syncRhThumbRatio(this)" onerror="fallbackRhEntryThumbnail(this,'${icon}')">`;
+}
+/* 缩略图按原图比例撑满卡片高度：把真实宽高比写到父级 CSS 变量，
+   由 .rh-thumb.has-image { aspect-ratio: var(--thumb-ratio) } 定宽度。 */
+function syncRhThumbRatio(img){
+    try{
+        const w = img.naturalWidth || 0;
+        const h = img.naturalHeight || 0;
+        const parent = img.parentElement;
+        if(w && h && parent) parent.style.setProperty('--thumb-ratio', w + ' / ' + h);
+    }catch(e){}
 }
 function fallbackRhEntryThumbnail(img, icon){
     const fallbacks = String(img?.dataset?.rhThumbFallbacks || '').split('|').filter(Boolean);
@@ -2489,10 +2498,13 @@ function renderRhEntryList(target, list, kind){
         target.innerHTML = `<div class="rh-empty">${kind === 'app' ? '暂无 AI 应用' : '暂无工作流'}</div>`;
         return;
     }
-    target.innerHTML = list.map((entry, index) => `
+    target.innerHTML = list.map((entry, index) => {
+        const thumbHtml = renderRhEntryThumbnail(kind, entry);
+        const hasImage = thumbHtml.indexOf('<img') === 0;
+        return `
         <div class="rh-config-card">
-            <button class="rh-thumb" type="button" onclick="pickRhThumbnail('${kind}', ${entry._rhIndex ?? index})" title="上传缩略图">
-                ${renderRhEntryThumbnail(kind, entry)}
+            <button class="rh-thumb${hasImage ? ' has-image' : ''}" type="button" onclick="pickRhThumbnail('${kind}', ${entry._rhIndex ?? index})" title="上传缩略图">
+                ${thumbHtml}
             </button>
             <div class="rh-card-main">
                 <label class="rh-card-title-field">
@@ -2509,7 +2521,12 @@ function renderRhEntryList(target, list, kind){
                 <button class="rh-card-action danger" type="button" onclick="removeRhEntry('${kind}', ${entry._rhIndex ?? index})" title="删除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
         </div>
-    `).join('');
+    `;
+    }).join('');
+    /* 缓存命中的图不会再触发 onload，这里补一次比例写入 */
+    target.querySelectorAll('.rh-thumb.has-image img').forEach(img => {
+        if(img.complete) syncRhThumbRatio(img);
+    });
 }
 function sortedProviders(){
     const order = ['runninghub', 'volcengine'];
@@ -2571,35 +2588,7 @@ function providerStatusLabel(item){
     return '已配';
 }
 function renderApiConfigSteps(){
-    if(!apiConfigSteps) return;
-    if(isAgentPanelSelection()){
-        apiConfigSteps.hidden = true;
-        apiConfigSteps.innerHTML = '';
-        return;
-    }
-    const item = provider();
-    if(!item){
-        apiConfigSteps.hidden = true;
-        apiConfigSteps.innerHTML = '';
-        return;
-    }
-    const hasKey = Boolean(item.has_key || item.has_wallet_key || item.has_volcengine_ark_key || item.has_volcengine_access_key);
-    const modelCount = (item.image_models || []).length + (item.chat_models || []).length + (item.video_models || []).length + (item.audio_models || []).length;
-    const connectionOk = item.connection_ok === true;
-    apiConfigSteps.hidden = false;
-    const steps = [
-        { title:'1 选平台', desc:item.name || item.id || '未选择', ok:true },
-        { title:'2 填 Key', desc:hasKey ? '已保存' : '待填写', ok:hasKey },
-        { title:'3 检测连接', desc:connectionOk ? '已通过' : hasKey ? '建议现在执行' : '先保存 Key', ok:connectionOk, active:hasKey && !connectionOk },
-        { title:'4 拉模型', desc:modelCount ? `${modelCount} 个模型` : '同步清单', ok:modelCount > 0 },
-        { title:'5 回画布', desc:'选择模型使用', ok:hasKey && modelCount > 0 }
-    ];
-    apiConfigSteps.innerHTML = `<div class="api-step-row">${steps.map(step => `
-        <div class="api-step-card ${step.ok ? 'is-ok' : ''} ${step.active ? 'active' : ''}">
-            <strong>${escapeHtml(step.title)}</strong>
-            <span>${escapeHtml(step.desc)}</span>
-        </div>
-    `).join('')}</div>`;
+    /* 2026-11-15 老王：流程引导卡已删除，此函数保留空实现以免调用点报错 */
 }
 function renderApiSummary(){
 if(apiPlatformCount) apiPlatformCount.textContent = String(visibleProviders().length);
@@ -2750,7 +2739,8 @@ document.body.classList.remove('show-runninghub', 'show-volcengine', 'show-volce
     document.body.classList.add('show-agent-mode');
     ensureAgentRegistry();
     const visionDisplayName = visionModelName();
-    editorTitle.textContent = visionDisplayName;
+    /* 编辑器顶部整条已删（标题移到页头按钮位），editorTitle 可能不存在 */
+    if(editorTitle) editorTitle.textContent = visionDisplayName;
     const agentTitle = document.getElementById('agentBlockTitle');
     if(agentTitle) agentTitle.textContent = visionDisplayName;
     if(runninghubConfigBlock){
@@ -2778,7 +2768,7 @@ document.body.classList.remove('show-runninghub', 'show-volcengine', 'show-volce
     // 平台表为空（全新安装 / 独立实例）时 provider() 返回空 → 原来直接 return，
     // 侧栏列表与「+ 添加平台」按钮都不渲染，用户无法创建第一个平台。改动：空表也要渲染列表。
     if(!item){ renderProviderList(); return; }
-    editorTitle.textContent = item.name || item.id;
+    if(editorTitle) editorTitle.textContent = item.name || item.id;
     nameInput.value = item.name || '';
     idInput.value = item.id || '';
     updateIdPreview();
@@ -3463,11 +3453,14 @@ function renderModels(kind){
  const meta = MODEL_KIND_META[kind] || {tag:'MOD', cls:''};
  list.innerHTML = models.map((model, index) => `
  <div class="mod-row">
- <span class="mod-tag ${meta.cls}">${meta.tag}</span>
- <div class="mod-cell">
- ${renderModelValueControl(item, kind, index, model)}
- <div class="mod-cell-bottom">
- <input class="model-alias-input mod-name" data-model-kind="${kind}" data-model-index="${index}" value="${escapeAttr(displayNames[String(model || '').trim()] || '')}" placeholder="显示名（画布里显示）" oninput="updateModelDisplayName('${kind}', ${index}, this.value)">
+ <div class="mod-line">
+ <span class="mod-lab">模型名称</span>
+ <div class="mod-ctl">${renderModelValueControl(item, kind, index, model)}</div>
+ </div>
+ <div class="mod-line">
+ <span class="mod-lab">显示名称</span>
+ <div class="mod-ctl">
+ <input class="model-alias-input mod-name" data-model-kind="${kind}" data-model-index="${index}" value="${escapeAttr(displayNames[String(model || '').trim()] || '')}" placeholder="画布里显示的名称" oninput="updateModelDisplayName('${kind}', ${index}, this.value)">
  ${showProtocol ? modelProtocolSelectHtml(kind, index, model, item) : ''}
  </div>
  </div>

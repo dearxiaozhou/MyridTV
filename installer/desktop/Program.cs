@@ -108,6 +108,11 @@ internal sealed class MainWindow : Form
     private readonly Label statusLabel;
     private readonly WebView2 webView;
 
+    // 设置面板独立窗口：必须与 opener 共用同一个 CoreWebView2Environment / Profile，
+    // 否则 args.NewWindow 会被 WebView2 拒绝。
+    private CoreWebView2Environment? webViewEnvironment;
+    private SettingsWindow? settingsWindow;
+
     private bool isDarkTheme;
     private int captionFrameY;
     private int captionFrameX;
@@ -293,9 +298,17 @@ internal sealed class MainWindow : Form
         HideDwmCaptionText(isDarkTheme ? TitleStripDark : TitleStripLight);
     }
 
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+        // 设置窗口是独立 Form，主窗口关了要一起收掉，避免残留进程。
+        try { settingsWindow?.Close(); } catch { }
+    }
+
     private void ApplyThemeColors(bool dark)
     {
         isDarkTheme = dark;
+        try { settingsWindow?.ApplyTheme(dark); } catch { }
 
         var bg = dark ? DarkBg : LightBg;
         var fg = dark ? DarkFg : LightFg;
@@ -329,6 +342,65 @@ internal sealed class MainWindow : Form
         catch
         {
             // Older Windows versions can ignore this attribute.
+        }
+    }
+
+    /// <summary>
+    /// 接管设置面板的 window.open()。
+    /// 不接管时 WebView2 会自己弹一个带地址栏的浏览器 popup（顶部露出
+    /// 127.0.0.1:端口/static/settings.html?... 内部地址），App 无法控制它的
+    /// 标题栏、位置与尺寸；托管成自己的 Form 后才是标准 Windows 系统标题栏。
+    /// 其它新窗口请求一律保持 WebView2 默认行为，避免影响既有外链。
+    /// </summary>
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        var uri = args.Uri ?? string.Empty;
+        var isSettings = uri.IndexOf("/static/settings.html", StringComparison.OrdinalIgnoreCase) >= 0
+            && uri.IndexOf("standalone=1", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!isSettings) return;
+
+        args.Handled = true;
+        var deferral = args.GetDeferral();
+        _ = OpenSettingsWindowAsync(args, deferral);
+    }
+
+    private async Task OpenSettingsWindowAsync(CoreWebView2NewWindowRequestedEventArgs args, CoreWebView2Deferral deferral)
+    {
+        try
+        {
+            if (webViewEnvironment is null) return;
+
+            if (settingsWindow is null || settingsWindow.IsDisposed)
+            {
+                settingsWindow = new SettingsWindow(isDarkTheme);
+                settingsWindow.FormClosed += (_, _) => settingsWindow = null;
+            }
+
+            // 先按 windowFeatures 定位、Show 建句柄，再初始化 CoreWebView2：
+            // 控件没句柄时 EnsureCoreWebView2Async 会一直等，deferral 会把主窗口脚本卡死。
+            settingsWindow.ApplyFeatures(args.WindowFeatures);
+            if (!settingsWindow.Visible) settingsWindow.Show();
+            settingsWindow.Activate();
+
+            // 必须在 args.NewWindow 之前完成：同一 Environment、未导航、设置与注入脚本就绪。
+            var ready = settingsWindow.EnsureCoreAsync(webViewEnvironment);
+            var finished = await Task.WhenAny(ready, Task.Delay(TimeSpan.FromSeconds(10)));
+            if (finished != ready)
+            {
+                LogDesktop("settings window WebView2 init timeout");
+                return; // finally 仍会 Complete，避免主窗口脚本被永久阻塞
+            }
+            var newCore = await ready;
+            args.NewWindow = newCore;
+        }
+        catch (Exception ex)
+        {
+            LogDesktop("open settings window failed: " + ex.Message);
+        }
+        finally
+        {
+            // deferral 完成后，opener 拿到的 WindowProxy 才会导航到请求的 URI。
+            deferral.Complete();
         }
     }
 
@@ -895,9 +967,11 @@ internal sealed class MainWindow : Form
             ClearCache(folder);
 
             var env = await CoreWebView2Environment.CreateAsync(userDataFolder: folder);
+            webViewEnvironment = env;
             await webView.EnsureCoreWebView2Async(env);
 
             var core = webView.CoreWebView2;
+            core.NewWindowRequested += OnNewWindowRequested;
             var controllerField = typeof(WebView2).GetField("_coreWebView2Controller", BindingFlags.Instance | BindingFlags.NonPublic);
             if (controllerField?.GetValue(webView) is CoreWebView2Controller controller)
             {

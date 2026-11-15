@@ -101,12 +101,14 @@
       return {
         mode: cfg.mode === 'carousel' ? 'carousel' : 'fixed',
         selected: typeof cfg.selected === 'string' ? cfg.selected : '',
+        /* 2026-11-16 老王：总开关。缺省视为开启，兼容旧配置 */
+        enabled: cfg.enabled !== false,
         // 兼容迁移：V0.13.14 及更早存的字段叫 panelAlpha（当时调的是 gate 整卡），
         // 字段改名 cardAlpha 后读不到会回退默认 100%(不透)，这里把旧值继承过来
         cardAlpha: clampAlpha(cfg.cardAlpha != null ? cfg.cardAlpha : cfg.panelAlpha, CARD_ALPHA_DEFAULT)
       };
     } catch (e) {
-      return { mode: 'fixed', selected: '', cardAlpha: CARD_ALPHA_DEFAULT };
+      return { mode: 'fixed', selected: '', enabled: true, cardAlpha: CARD_ALPHA_DEFAULT };
     }
   }
 
@@ -295,6 +297,15 @@
 
     function refresh() {
       var cfg = readConfig();
+      /* 关闭图片背景：撤掉背景层与穿透，卡片恢复默认 */
+      if (cfg.enabled === false) {
+        layerHost.innerHTML = '';
+        gate.classList.remove('home-bg-on');
+        document.body.classList.remove('has-home-bg');
+        punchThrough(false);
+        applyCardAlpha(100);
+        return;
+      }
       fetchList().then(function (data) {
         var items = data.files || [];
         if (!items.length) {

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-studio-scale="off">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/images/myrid-icon.png" type="image/png">
+    <title>设置 · MyridTV</title>
+    <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.11.16.sbthin1">
+    <script>
+        /* 首帧主题：不等任何脚本，先按 studio_theme_id 挂 data-studio-theme + 明暗类。
+           浅色主题有 3 个（light / sakura / nuanxuan-liujin），不能只判 'light'。 */
+        (function () {
+            try {
+                var id = localStorage.getItem('studio_theme_id')
+                      || localStorage.getItem('studio_theme')
+                      || localStorage.getItem('canvas_theme') || 'dark';
+                document.documentElement.dataset.studioTheme = id;
+                var light = (id === 'light' || id === 'sakura' || id === 'nuanxuan-liujin');
+                document.documentElement.classList.toggle('theme-light', light);
+                document.documentElement.classList.toggle('theme-dark', !light);
+                document.documentElement.classList.toggle('studio-theme-dark', !light);
+                if (document.body) {
+                    document.body.dataset.studioTheme = id;
+                    document.body.classList.toggle('theme-light', light);
+                    document.body.classList.toggle('theme-dark', !light);
+                    document.body.classList.toggle('studio-theme-dark', !light);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/css/light-theme-trial.css?v=interaction-audit-v0105c">
+    <script>
+        /* 独立窗口居中兜底：壳已接管 window.open 时由 C# 按 windowFeatures 定位，
+           这里不再 moveTo（否则拖到副屏后复用窗口会被拽回主屏）；
+           只有老版壳 / 未接管的 WebView2 默认 popup 才补一次居中。 */
+        (function () {
+            try {
+                if (new URLSearchParams(location.search).get('standalone') !== '1') return;
+                if (window.__myridtvNativeSettingsWindow) return;
+                var center = function () {
+                    var w = window.outerWidth || 1180, h = window.outerHeight || 760;
+                    var sw = (window.screen && window.screen.availWidth) || 1280;
+                    var sh = (window.screen && window.screen.availHeight) || 800;
+                    window.moveTo(Math.max(0, Math.round((sw - w) / 2)), Math.max(0, Math.round((sh - h) / 2)));
+                };
+                if (document.readyState === 'complete') center();
+                else window.addEventListener('load', center, { once: true });
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/css/settings.css?v=2026.11.15.rev3">
+</head>
+<body>
+    <!-- 2026-11-15 老王：弹窗只留软件原有的 Windows 风格头栏（外壳 .tb-page-head），
+         这里不再自绘顶栏、也不再放底部按钮条；左菜单 + 右内容两层结构。 -->
+    <div class="st-shell" id="stShell">
+        <div class="st-body">
+            <nav class="st-nav" id="stNav" aria-label="设置分类"></nav>
+            <main class="st-main">
+                <div class="st-native" id="stNative"></div>
+                <div class="st-frames" id="stFrames" hidden></div>
+            </main>
+        </div>
+    </div>
+    <script src="/static/js/settings.js?v=2026.11.15.rev3"></script>
+</body>
+</html>

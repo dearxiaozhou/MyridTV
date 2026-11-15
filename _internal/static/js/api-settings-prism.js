@@ -7,21 +7,6 @@
     return Array.from((root || document).querySelectorAll(selector));
   }
 
-  function cleanText(value) {
-    return (value || '').replace(/\s+/g, ' ').trim();
-  }
-
-  function activeProviderName() {
-    const active = qs('#providerList .provider-card.active') || qs('#agentList .provider-card.active');
-    if (!active) return '未选择';
-    const name = cleanText(qs('.provider-name', active)?.textContent);
-    return name || cleanText(active.textContent) || '未选择';
-  }
-
-  function currentEditorTitle() {
-    return cleanText(qs('#editorTitle')?.textContent) || activeProviderName();
-  }
-
   function countCards(selector) {
     return qsa(selector).length;
   }
@@ -32,35 +17,16 @@
   }
 
   function syncSummary() {
-    const providerCount = countCards('#providerList .provider-card');
-    const agentCount = countCards('#agentList .provider-card') || 1;
-    const selected = currentEditorTitle();
-
-    setText('#apiPlatformCount', String(providerCount));
-    setText('#apiAgentCount', String(agentCount));
-    setText('#prismEditorMirror', `当前：${selected}`);
-  }
-
-  function ensurePageHeadEnhancements() {
-    // pills removed per user request
-  }
-
-  function ensureContentHeadEnhancements() {
-    const actions = qs('.content-actions');
-    if (!actions || qs('#prismEditorMirror', actions)) return;
-
-    const mirror = document.createElement('div');
-    mirror.id = 'prismEditorMirror';
-    mirror.className = 'prism-api-meta-chip';
-    mirror.textContent = '当前：平台';
-    actions.prepend(mirror);
+    /* 2026-11-15 老王：页头「平台 N」数量标签与编辑器顶部「当前：XX」chip 均已删除，
+       chip 注入逻辑一并移除，这里只同步仍在使用的计数节点（setText 自带空值保护）。 */
+    setText('#apiPlatformCount', String(countCards('#providerList .provider-card')));
+    setText('#apiAgentCount', String(countCards('#agentList .provider-card') || 1));
   }
 
   function observeTargets() {
     const targets = [
       qs('#providerList'),
       qs('#agentList'),
-      qs('#editorTitle'),
     ].filter(Boolean);
     if (!targets.length) return;
 
@@ -75,8 +41,6 @@
 
   function enhance() {
     document.body.classList.add('prism-api-page');
-    ensurePageHeadEnhancements();
-    ensureContentHeadEnhancements();
     syncSummary();
     observeTargets();
   }

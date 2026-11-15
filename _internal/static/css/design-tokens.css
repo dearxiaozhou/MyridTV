@@ -545,6 +545,51 @@ html body *::-webkit-scrollbar-button {
   height: 0;
 }
 
+/* 2026-11-16 老王：上面的基线选择器是 `html body *`，只覆盖 body 的后代，
+ * 不包含 body / html 自己。设置面板为了防止内容被压扁给 body 加了
+ * `min-width:1180px + overflow-x:auto`，这根横向条正好落在 body 上，
+ * 于是退回系统原生绘制：浅灰轨道 + 近白滑块 + 两端小箭头，
+ * 在深色面板底下像贴了一条白胶布。
+ * 这里把 html / body 两级补齐，同样只吃 --x-sb-* token，7 套主题自动跟随。 */
+html::-webkit-scrollbar,
+html body::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+html::-webkit-scrollbar-track,
+html body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+html body::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  background-color: var(--x-sb-thumb, rgba(15, 23, 42, .22));
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+html body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--x-sb-thumb-hover, rgba(15, 23, 42, .40));
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-corner,
+html body::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-button,
+html body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* ---------- 2. 原生下拉 <select> ---------- */
 /* 问题：.engine-select 里写死了 appearance:auto，另外一批 select
  * （.canvas-agent-settings-select / .prompt-template-library-select /

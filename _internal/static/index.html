@@ -676,11 +676,22 @@ transition: opacity 0.22s ease, visibility 0.22s ease;
     .tb-page-panel.open { display: flex; }
     /* 关闭键原来只有 10px 细灰 × 且透明底，老王反馈"没看到"→ 2026-10-16 加高加底色，
        不再依赖 --tb-fg（真机 WebView 里可能未定义），直接用 --text */
+    /* 2026-11-15 老王：弹窗沿用软件原有的 Windows 风格头栏，不再用 iframe 自绘顶栏盖一层。
+       头栏左侧是页面标题，右侧是原生风格的关闭键；整条头栏仍是拖拽把手。 */
+    .tb-page-head-title {
+      flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 600;
+      color: var(--text); opacity: .86; letter-spacing: .2px;
+    }
     .tb-page-head {
       flex: 0 0 auto; height: 40px; display: flex; align-items: center; justify-content: flex-end;
       padding: 0 10px 0 14px; border-bottom: 1px solid var(--line);
       background: var(--x-page);
+      cursor: move; user-select: none;
     }
+    /* 2026-11-15 拖动弹窗：鼠标进入 iframe 后父文档收不到 mousemove，
+       拖拽期间必须屏蔽所有 iframe 的命中，否则窗口会拖到一半卡住。 */
+    html.tb-popup-dragging, html.tb-popup-dragging body { cursor: move; }
+    html.tb-popup-dragging iframe { pointer-events: none !important; }
     .tb-page-close {
       height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
       background: rgba(127,127,127,.22); color: var(--text, #E5E7EB); cursor: default;
@@ -733,7 +744,8 @@ transition: opacity 0.22s ease, visibility 0.22s ease;
     <!-- 设置类页面弹窗：不挤掉主页面；关闭键在面板右上角，Esc / 点遮罩同样可关（绑定见下方 init） -->
     <div id="tb-page-overlay" class="tb-page-overlay"></div>
     <section id="tb-page-panel" class="tb-page-panel" aria-label="页面弹窗">
-      <header class="tb-page-head">
+      <header class="tb-page-head" title="拖动移动窗口 · 双击回到居中">
+        <span class="tb-page-head-title" id="tb-page-title"></span>
         <button type="button" id="tb-page-close" class="tb-page-close" title="关闭（Esc）" aria-label="关闭">
           <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1 L9 9 M9 1 L1 9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
           <span>关闭</span>
@@ -748,6 +760,7 @@ transition: opacity 0.22s ease, visibility 0.22s ease;
     <iframe id="frame-comfyui-settings" data-page="comfyui-settings" data-src="/static/comfyui-settings.html?v=2026.10.25.btn-theme8" scrolling="yes"></iframe>
     <iframe id="frame-assets-root" data-page="assets-root" data-popup-width="760" data-src="/static/assets-root.html?v=2026.10.16.assetsroot2" scrolling="yes"></iframe>
     <iframe id="frame-home-background" data-page="home-background" data-popup-width="900" data-src="/static/home-background.html?v=2026.10.17.homebg12" scrolling="yes"></iframe>
+    <iframe id="frame-settings" data-page="settings" data-popup-width="1180" data-src="/static/settings.html?v=2026.11.15.rev3" scrolling="no"></iframe>
 <iframe id="frame-smart-canvas" data-page="smart-canvas" data-src="/static/smart-canvas.html?cb=backend-info-v0116&audit=interaction-v0105&v=2026.10.25.btn-theme8" scrolling="no"></iframe>
     </section>
 
@@ -831,7 +844,7 @@ const ACTIVE_PAGE_KEY = 'studio_active_page';
    canvas.html 仍保留，作为画布管理页（列表 / 新建 / 回收站 / 导入导出），
    并在"一张画布都没有"或接口不可用时作为兜底首页。 */
 const DEFAULT_PAGE_ID = 'smart-canvas';
-const PAGE_IDS = ['canvas', 'asset-manager', 'api-settings', 'comfyui-settings', 'smart-canvas', 'assets-root'];
+const PAGE_IDS = ['canvas', 'asset-manager', 'api-settings', 'comfyui-settings', 'smart-canvas', 'assets-root', 'settings'];
 const pageHistory = [];
 
 function getActivePageId() {
@@ -1110,12 +1123,20 @@ window.__onShellPickedDir = function (path) {
             try { frame.contentWindow.postMessage({ type: 'assets-dir-picked', path: path }, '*'); } catch (e) { }
         }
     });
+    /* 独立设置窗口不是 iframe，壳层广播到不了它，单独转发一份（2026-11-15） */
+    if (typeof window.postToSettingsWindow === 'function') {
+        window.postToSettingsWindow({ type: 'assets-dir-picked', path: path });
+    }
 };
 
 window.addEventListener('message', function (event) {
     const data = event.data || {};
     if (data.type === 'smart-canvas-lock-scroll') {
         lockStudioRootScroll();
+        return;
+    }
+    if (data.type === 'settings-close') {
+        if (typeof window.closePagePopup === 'function') window.closePagePopup();
         return;
     }
     // 壳层原生文件夹选择的结果回传（Program.cs PickAssetsDirAsync → ExecuteScriptAsync 调这里），
@@ -1126,6 +1147,7 @@ window.addEventListener('message', function (event) {
                 try { frame.contentWindow.postMessage(data, '*'); } catch (e) { }
             }
         });
+        if (typeof window.postToSettingsWindow === 'function') window.postToSettingsWindow(data);
         return;
     }
     // iframe（如弹窗里的资产页）没有 window.chrome.webview，借父文档转发给壳层（2026-10-16 文件夹选择）
@@ -1144,6 +1166,14 @@ window.addEventListener('message', function (event) {
     if (data.type === 'open-page' && PAGE_IDS.includes(data.page)) {
       // 设置类页面一律走弹窗，不挤掉主页面（画布内「管理提示词库」→ 素材库弹窗同理）
       if (PAGE_POPUPS[data.page]) {
+        /* 设置面板走独立窗口（可拖出主窗口、不被裁剪）；window.open 被拦时函数内会兜底内嵌。 */
+        if (data.page === 'settings' && typeof window.openSettingsWindow === 'function') {
+          window.openSettingsWindow({
+            tab: typeof data.tab === 'string' ? data.tab : '',
+            src: typeof data.src === 'string' ? data.src : (typeof data.url === 'string' ? data.url : '')
+          });
+          return;
+        }
         openPagePopup(data.page, {
           tab: typeof data.tab === 'string' ? data.tab : '',
           src: typeof data.src === 'string' ? data.src : (typeof data.url === 'string' ? data.url : '')
@@ -1766,6 +1796,7 @@ document.addEventListener('DOMContentLoaded', function () {
       'menu.canvas.new': '新建画布',
       'menu.canvas.import': '导入画布',
       'menu.canvas.export': '导出画布',
+      'menu.settings.all': '设置',
       'menu.settings.api': 'API 配置',
       'menu.settings.assets': '资产目录',
       'menu.settings.library': '素材库',
@@ -1800,6 +1831,7 @@ document.addEventListener('DOMContentLoaded', function () {
       'menu.canvas.new': 'New Canvas',
       'menu.canvas.import': 'Import Canvas',
       'menu.canvas.export': 'Export Canvas',
+      'menu.settings.all': 'Settings',
       'menu.settings.api': 'API Settings',
       'menu.settings.assets': 'Asset Root',
       'menu.settings.library': 'Asset Library',
@@ -1834,32 +1866,8 @@ document.addEventListener('DOMContentLoaded', function () {
       { key: 'menu.canvas.export', run: function () { tbShell('menu|export-canvas'); } }
     ]},
     { id: 'settings', key: 'menu.settings', items: [
-      { key: 'menu.settings.api', run: function () { openPagePopup('api-settings'); } },
-      { key: 'menu.settings.assets', run: function () { openPagePopup('assets-root'); } },
-      { key: 'menu.settings.library', run: function () { openPagePopup('asset-manager'); } },
-      { key: 'menu.settings.language', sub: [
-        { key: 'menu.settings.language.zh', check: function () { return currentStudioLang() !== 'en'; }, run: function () { tbSetLang('zh'); } },
-        { key: 'menu.settings.language.en', check: function () { return currentStudioLang() === 'en'; }, run: function () { tbSetLang('en'); } }
-      ]},
-      { sep: true },
-      { key: 'menu.settings.appearance', sub: (function () {
-        var list = window.StudioTheme.list();
-        var groups = [ { label: '深色系', mode: 'dark' }, { label: '浅色系', mode: 'light' } ];
-        var rows = [];
-        groups.forEach(function (g) {
-          var themed = list.filter(function (t) { return t.mode === g.mode; });
-          if (!themed.length) return;
-          rows.push({ group: g.label });
-          themed.forEach(function (theme) {
-            rows.push({ themeId: theme.id, check: function () { return tbTheme() === theme.id; }, run: function () { tbSetTheme(theme.id); } });
-          });
-        });
-        return rows;
-      })() },
-      { key: 'menu.settings.homeBg', run: function () { openPagePopup('home-background'); } }
-    ]},
-    { id: 'workflow', key: 'menu.workflow', items: [
-      { key: 'menu.workflow.comfyui', run: function () { openPagePopup('comfyui-settings'); } }
+      { key: 'menu.settings.all', run: function () { openSettingsWindow(); } },
+      { key: 'menu.settings.library', run: function () { openPagePopup('asset-manager'); } }
     ]},
     { id: 'help', key: 'menu.help', items: [
       { key: 'menu.help.backend', run: function () { tbShell('menu|backend-url'); } },
@@ -1905,7 +1913,8 @@ document.addEventListener('DOMContentLoaded', function () {
     'assets-root': 'menu.settings.assets',
     'asset-manager': 'menu.settings.library',
     'home-background': 'menu.settings.homeBg',
-    'comfyui-settings': 'menu.workflow.comfyui'
+    'comfyui-settings': 'menu.workflow.comfyui',
+    'settings': 'menu.settings.all'
   };
   var pagePopupOpen = false;
 
@@ -1917,6 +1926,57 @@ document.addEventListener('DOMContentLoaded', function () {
   /* 弹窗自适应内容（老王：一点内容别撑个 1360×900 大盒子，还要左右滑）
      宽度：舞台 iframe 上 data-popup-width 声明则用它，否则默认宽；
      高度：读弹窗内容 body 的实际高度收敛（整页型配置页 body=满高，自然还是大窗）。 */
+  /* 2026-11-15 老王：弹窗要能随意拖。面板 DOM 在外壳，iframe 里的鼠标事件不冒泡到父文档，
+     所以两条入口都要接：① 外壳头栏直接 mousedown 起拖；
+     ② 设置面板自己的顶栏通过 postMessage 带 clientX/clientY 起拖，父按 iframe rect 换算坐标。
+     拖动中给 html 挂 .tb-popup-dragging 屏蔽 iframe 命中，mousemove 才不会断流。 */
+  function resetPopupPos() {
+    var panel = document.getElementById('tb-page-panel');
+    if (!panel) return;
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.transform = '';
+  }
+  function beginPopupDrag(startX, startY) {
+    var panel = document.getElementById('tb-page-panel');
+    if (!panel || !panel.classList.contains('open')) return;
+    var r = panel.getBoundingClientRect();
+    /* 从「居中 transform」切成显式 left/top，避免 transform 与位移叠加 */
+    panel.style.left = r.left + 'px';
+    panel.style.top = r.top + 'px';
+    panel.style.transform = 'none';
+    var offX = startX - r.left, offY = startY - r.top;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var root = document.documentElement;
+    root.classList.add('tb-popup-dragging');
+    function onMove(ev) {
+      /* 至少留 72px 宽 / 40px 头栏在视口内，窗口不会被拖丢 */
+      var nx = Math.max(72 - r.width, Math.min(ev.clientX - offX, vw - 72));
+      var ny = Math.max(0, Math.min(ev.clientY - offY, vh - 40));
+      panel.style.left = nx + 'px';
+      panel.style.top = ny + 'px';
+      if (ev.preventDefault) ev.preventDefault();
+    }
+    function onUp() {
+      root.classList.remove('tb-popup-dragging');
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('mouseup', onUp, true);
+      window.removeEventListener('blur', onUp);
+    }
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('mouseup', onUp, true);
+    window.addEventListener('blur', onUp);  /* 拖出窗口后松手，回来不能还在跟随 */
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.type !== 'popup-drag-start' && d.type !== 'popup-drag-reset') return;
+    var frame = document.getElementById('tb-page-frame');
+    if (!frame || e.source !== frame.contentWindow) return;
+    if (d.type === 'popup-drag-reset') { resetPopupPos(); return; }
+    var rect = frame.getBoundingClientRect();
+    beginPopupDrag(rect.left + (Number(d.x) || 0), rect.top + (Number(d.y) || 0));
+  });
+
   function fitPopup(pageId) {
     var panel = document.getElementById('tb-page-panel');
     var frame = document.getElementById('tb-page-frame');
@@ -1936,10 +1996,57 @@ document.addEventListener('DOMContentLoaded', function () {
           if (!h && d.documentElement) h = d.documentElement.scrollHeight;
         }
       } catch (e) { }
-      panel.style.height = Math.min(Math.max(h + 41, 200), Math.floor(vh * 0.9)) + 'px';
+      /* 面板头栏 40px 常驻（所有页面统一），高度按此补偿 */
+      var headH = 41;
+      panel.style.height = Math.min(Math.max(h + headH, 200), Math.floor(vh * 0.9)) + 'px';
     };
     requestAnimationFrame(function () { requestAnimationFrame(settle); });
   }
+
+  /* 2026-11-15 老王：设置面板必须是独立原生窗口（能拖到主窗口外面 / 副屏，不被视口裁剪），
+     由 Windows 系统标题栏负责拖动与关闭，面板内部不自绘顶栏。
+     WebView2 未订阅 NewWindowRequested → window.open 默认开原生 popup 窗口。
+     本函数只负责「以什么窗口打开」，不改 settings.html 里的任何界面内容。 */
+  var __settingsWindow = null;
+  function settingsStandaloneUrl(opts) {
+    opts = opts || {};
+    var stageFrame = document.getElementById('frame-settings');
+    var src = opts.src || (stageFrame && (stageFrame.dataset.src || stageFrame.getAttribute('src'))) || '/static/settings.html';
+    var parts = String(src).split('#')[0].split('?');
+    var params = new URLSearchParams(parts[1] || '');
+    params.set('standalone', '1');
+    if (opts.tab) params.set('tab', opts.tab); else params.delete('tab');
+    return parts[0] + '?' + params.toString();
+  }
+  function openSettingsWindow(opts) {
+    opts = opts || {};
+    var url = settingsStandaloneUrl(opts);
+    var sw = (window.screen && window.screen.availWidth) || 1280;
+    var sh = (window.screen && window.screen.availHeight) || 800;
+    var w = Math.min(1180, Math.max(760, sw - 40));
+    var h = Math.min(760, Math.max(520, sh - 40));
+    var features = 'width=' + w + ',height=' + h
+      + ',left=' + Math.max(0, Math.round((sw - w) / 2))
+      + ',top=' + Math.max(0, Math.round((sh - h) / 2))
+      + ',resizable=yes';
+    try {
+      if (__settingsWindow && !__settingsWindow.closed) {
+        __settingsWindow.location.href = url;   /* 同源：重复打开复用同一窗口，只换 tab */
+        __settingsWindow.focus();
+        return __settingsWindow;
+      }
+      __settingsWindow = window.open(url, 'myridtv-settings', features);
+    } catch (e) { __settingsWindow = null; }
+    if (!__settingsWindow) { openPagePopup('settings', opts); return null; }  /* 被拦时兜底内嵌 */
+    return __settingsWindow;
+  }
+  window.openSettingsWindow = openSettingsWindow;
+
+  /* 独立窗口不是主窗口的 iframe，壳层往 iframe 广播的消息到不了它，额外转发一份。 */
+  function postToSettingsWindow(msg) {
+    try { if (__settingsWindow && !__settingsWindow.closed) __settingsWindow.postMessage(msg, '*'); } catch (e) { }
+  }
+  window.postToSettingsWindow = postToSettingsWindow;
 
   function openPagePopup(pageId, opts) {
     var key = PAGE_POPUPS[pageId];
@@ -1956,8 +2063,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var frame = document.getElementById('tb-page-frame');
     if (frame.getAttribute('src') !== src) frame.src = src;
+    var popupPanel = document.getElementById('tb-page-panel');
+    resetPopupPos();  /* 每次打开都从屏幕正中开始，不残留上次拖走的位置 */
+    var titleEl = document.getElementById('tb-page-title');
+    if (titleEl) titleEl.textContent = (pageId === 'settings') ? '设置' : '';
     document.getElementById('tb-page-overlay').classList.add('open');
-    document.getElementById('tb-page-panel').classList.add('open');
+    popupPanel.classList.add('open');
     pagePopupOpen = true;
     syncThemeToFrame(frame);
     syncLanguageToFrame(frame);
@@ -1974,12 +2085,14 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('tb-page-overlay').classList.remove('open');
     document.getElementById('tb-page-panel').classList.remove('open');
     pagePopupOpen = false;
+    resetPopupPos();  /* 关掉后下次打开仍居中，不残留上次拖走的位置 */
     var frame = document.getElementById('tb-page-frame');
     if (frame) frame.src = 'about:blank';
   }
   function tbSetTheme(next) {
     try { if (window.StudioTheme && window.StudioTheme.set) window.StudioTheme.set(next); } catch (e) { }
     document.querySelectorAll('iframe').forEach(syncThemeToFrame);
+    postToSettingsWindow({ type: 'studio-theme', theme: next });
   }
   function tbSetLang(next) {
     try {
@@ -1989,7 +2102,15 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) { }
     if (typeof syncLanguageButton === 'function') syncLanguageButton();
     document.querySelectorAll('iframe').forEach(syncLanguageToFrame);
+    postToSettingsWindow({ type: 'studio-lang', lang: next });
+    postToSettingsWindow({ type: 'studio-language', lang: next });
   }
+  /* 2026-11-15 统一设置面板：弹窗 iframe 需要同源调用这几个壳层函数，显式挂 window。 */
+  window.tbSetTheme = tbSetTheme;
+  window.tbSetLang = tbSetLang;
+  window.closePagePopup = closePagePopup;
+
+  if (typeof toggleTaskConsole === 'function') window.toggleTaskConsole = toggleTaskConsole;
 
   function buildPop(items) {
     var pop = document.createElement('div');
@@ -2310,6 +2431,20 @@ document.addEventListener('DOMContentLoaded', function () {
     // 页面弹窗：右上角 × / 点遮罩关闭（Esc 见下方 keydown）
     var btnPageClose = document.getElementById('tb-page-close');
     if (btnPageClose) btnPageClose.addEventListener('click', function (ev) { ev.stopPropagation(); closePagePopup(); });
+    // 头栏拖动 + 双击回中（关闭键不参与）
+    var pageHead = document.querySelector('.tb-page-head');
+    if (pageHead) {
+      pageHead.addEventListener('mousedown', function (ev) {
+        if (ev.button !== 0) return;
+        if (ev.target && ev.target.closest && ev.target.closest('#tb-page-close')) return;
+        ev.preventDefault();
+        beginPopupDrag(ev.clientX, ev.clientY);
+      });
+      pageHead.addEventListener('dblclick', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#tb-page-close')) return;
+        resetPopupPos();
+      });
+    }
     var pageOverlay = document.getElementById('tb-page-overlay');
     if (pageOverlay) pageOverlay.addEventListener('mousedown', function (ev) {
       if (ev.target === pageOverlay) closePagePopup();

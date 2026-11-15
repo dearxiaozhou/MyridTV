@@ -4,7 +4,7 @@
     <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API+在线工作流配置</title>
+    <title>API 设置</title>
     <script>
         (function(){
             // 首帧主题：读 theme.js 主键 studio_theme_id（7 主题 id），先挂 data-studio-theme 与明暗类，
@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="/static/css/light-theme-trial.css?v=interaction-audit-v0105c">
 <link rel="stylesheet" href="/static/css/canvas-interaction-style.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
 </head>
-<body>
+<body class="api-layout-horizontal">
 <style>
 /* 窗口模式修复：设置页以窗口中心为基准自适应。 */
 .page { width:100% !important; max-width:100% !important; padding-inline:clamp(18px, 4vw, 56px) !important; overflow-x:hidden !important; }
@@ -53,7 +53,10 @@
             <header class="page-head">
                 <div class="title">API 设置</div>
                 <div class="page-head-meta">
-                    <span class="head-meta-line">平台 <strong id="apiPlatformCount">0</strong></span>
+                    <div class="head-actions">
+<button id="deleteBtn" class="action-btn danger-btn api-page-delete-btn" type="button" onclick="deleteProvider()"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span data-i18n="api.delete">删除</span></button>
+<button class="action-btn save-btn api-page-save-btn" type="button" onclick="handlePageSave()"><i data-lucide="save" class="w-3.5 h-3.5"></i><span data-i18n="api.save">保存</span></button>
+</div>
                     <div id="status" class="head-status-badge" style="display:none"></div>
                 </div>
             </header>
@@ -65,17 +68,7 @@
                     </aside>
 
                 <main id="settingsContent" class="content">
-                    <div class="content-head">
-                        <div>
-                            <div id="editorTitle" class="editor-title" data-i18n="api.provider">平台</div>
-                        </div>
-<div class="content-actions">
-<button id="deleteBtn" class="action-btn danger-btn api-page-delete-btn" type="button" onclick="deleteProvider()"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span data-i18n="api.delete">删除</span></button>
-<button class="action-btn save-btn api-page-save-btn" type="button" onclick="handlePageSave()"><i data-lucide="save" class="w-3.5 h-3.5"></i><span data-i18n="api.save">保存</span></button>
-</div>
-</div>
-
-                    <section id="apiConfigSteps" class="api-config-steps" aria-label="API 配置步骤"></section>
+                    <!-- 2026-11-15 老王：编辑器顶部整条已删除；删除/保存移到页头右上角 -->
 
                     <section class="block">
                         <div class="block-head">
