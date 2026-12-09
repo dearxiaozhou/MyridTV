@@ -14444,7 +14444,11 @@ async function buildComfyWorkflowJobPayload(node, runSettings, prompt, refs){
         body:{
             workflow:workflowName,
             overrides,
-            modes:{...autoModes, ...comfyModesForWorkflow(workflowName, runSettings)},
+            // 自动裁剪优先级：没填媒体的槽（autoModes 里的 bypass）必须强制旁路，
+            // 不能被用户「整组开」写入的 run 翻回来 —— 否则空 LoadAudio/LoadImage 拿到
+            // 默认值 'None'，ComfyUI 校验直接报 "Invalid audio file: None"。
+            // 手动开关仍尊重「关」：用户主动 bypass 的节点不在 autoModes 里，照常生效。
+            modes:{...comfyModesForWorkflow(workflowName, runSettings), ...autoModes},
             prefs:wf.config?.node_prefs || wf.config?.prefs || {}
         }
     };
