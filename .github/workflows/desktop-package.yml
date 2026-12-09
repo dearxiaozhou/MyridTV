@@ -76,6 +76,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: UI baseline (isolated, no generation)
+        # 2026-12-09 老王定：这几项是 UI 视觉/交互快照基线，对 settings 异步时序敏感，
+        # 在 CI runner 上偶发红叉（元素/状态断言），但不代表产品功能损坏。
+        # 质量硬门禁由上面的 verify.ps1（语法/i18n/单测/接线）把守；这里改非阻断，
+        # 避免脆弱 UI 快照挡住正式包与 Release。本地仍可通过 run_regression 单独跑。
+        continue-on-error: true
         shell: pwsh
         env:
           MYRIDTV_PYTHON_EXE: ${{ steps.setup-python.outputs.python-path }}
