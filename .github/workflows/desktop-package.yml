@@ -48,6 +48,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install websockets ecdsa cryptography
+          # verify.ps1 的单测集合里含浏览器用例（test_params_popover_panel 等），
+          # playwright 必须在此装好，否则 Self-check 阶段 ModuleNotFoundError。
+          python -m pip install playwright==1.63.0
+          python -m playwright install chromium
 
       - name: Self-check (verify)
         shell: pwsh
