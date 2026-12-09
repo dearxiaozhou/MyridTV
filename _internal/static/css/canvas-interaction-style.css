@@ -1063,8 +1063,11 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
      前八轮探针全把鼠标放在按钮正中心，所以一次都没复现。
 
      治法：按钮类 hover 一律不做几何位移（颜色足够表达反馈）。只排除真正靠
-     hover 缩放做视觉的翻页箭头；伪元素（.port:hover::after 等）不受影响。 */
-  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .canvas-bottom-button, .canvas-dock-item, .smart-node-action, .smart-crop-action, .canvas-agent-chip, .canvas-agent-ic-main, .canvas-agent-ic-opt, .unified-option, .agent-select-opt, .tc-view-tab, .prompt-template-tab, .canvas-asset-tab, .picker-cat-tab, .menu-btn, .canvas-cover-btn, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .previz-llm-toggle, .model-protocol-select, .canvas-title-cap, .direct-option, .canvas-title-dropdown, .canvas-back-btn, .smart-back):hover:not(.preview-nav-btn) {
+     hover 缩放做视觉的翻页箭头；伪元素（.port:hover::after 等）不受影响。
+     2026-12-08 补：.upload-node-btn 靠 transform:translateX(-50%) 做水平居中，
+     被本条 :hover{transform:none} 打成 none 会向右跳半个身位（真机 CDP 实测
+     hover 前后 x 从 649.9→712.0，正好 btn 宽 124/2）。加进排除链，保住居中。 */
+  html body :is(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], .smart-pill, .canvas-bottom-button, .canvas-dock-item, .smart-node-action, .smart-crop-action, .canvas-agent-chip, .canvas-agent-ic-main, .canvas-agent-ic-opt, .unified-option, .agent-select-opt, .tc-view-tab, .prompt-template-tab, .canvas-asset-tab, .picker-cat-tab, .menu-btn, .canvas-cover-btn, .canvas-agent-suggestion-key, .dock-icon, .dock-toggle, .canvas-card-icon, .previz-llm-toggle, .model-protocol-select, .canvas-title-cap, .direct-option, .canvas-title-dropdown, .canvas-back-btn, .smart-back):hover:not(.preview-nav-btn):not(.upload-node-btn) {
     transform:none !important;
   }
 }
@@ -1096,5 +1099,62 @@ html body .pv-inline-top .pv-assets-toggle[aria-pressed="false"]:hover{backgroun
     background-color: transparent !important;
     background-image: none !important;
     box-shadow: none !important;
+  }
+}
+
+@layer studio-interaction {
+  /* 2026-11-20 老王：标题栏菜单按钮（画布/设置/…）不给聚焦环。
+     WebView2 宿主在窗口获得焦点时会把焦点落到首个可聚焦元素，
+     全局 `:is(button…):focus-visible{outline:2px}` 就在「画布」上画一圈，
+     看起来像选中态。已经在 index.html 里把它们移出 tab 序列，
+     这里再兜一层：真被聚焦也不画环（展开态 .open 自己的底色不受影响）。 */
+  html body .tb-menu:focus,
+  html body .tb-menu:focus-visible {
+    outline: 0 !important;
+  }
+}
+
+@layer studio-interaction {
+  /* 2026-11-21 老王：API 设置里的「协议选择」要自己的边框，跟旁边两个按钮同一套中性样式。
+     它套在 .field-frame 里，`field-frame:focus-within` 会把它染成选中色（看着像被按下的按钮）；
+     触发器本身是 <button>，又被本层 `:is(button,…)` 兜底刷了底色。层内 important 只能同层覆盖，
+     所以这里统一钉成：1px 中性边 + 同款深底，焦点/悬停都不变色。 */
+  html body .field-frame.protocol-selector-wrap,
+  html body .field-frame.protocol-selector-wrap:focus-within {
+    background: var(--x-soft) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+  /* 单层：悬停 / 展开时整块变浅一档（和旁边 .action-btn 的 hover 一致），
+     内部触发器完全透明，不再出现"框里套一块高亮"的第二层。 */
+  html body .field-frame.protocol-selector-wrap:hover,
+  html body .field-frame.protocol-selector-wrap:has([aria-expanded="true"]) {
+    background: var(--x-hover-strong, var(--x-hover-bg)) !important;
+    border-color: var(--line-strong) !important;
+  }
+  html body .protocol-selector-wrap .shared-native-select-trigger,
+  html body .protocol-selector-wrap .shared-native-select-trigger:focus,
+  html body .protocol-selector-wrap .shared-native-select-trigger:focus-visible {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+  }
+  html body .protocol-selector-wrap .shared-native-select-trigger:hover:not(:disabled),
+  html body .protocol-selector-wrap .shared-native-select-trigger[aria-expanded="true"]:not(:disabled) {
+    background: var(--x-hover-bg) !important;
+  }
+}
+@layer studio-theme {
+  /* 2026-12-08 老王：画布节点「上传」按钮 hover 跑位。
+     病根：靠 transform:translateX(-50%) 居中，而 hover 位移自断规则
+     `:is(button,...):hover{transform:none !important}` 把居中值一起清掉 →
+     按钮向右跳半个身位（真机 CDP：x 649.9→712.0，正等于按钮宽 124/2）。
+     上面那条已加 :not(.upload-node-btn) 排除；这里在更早的 studio-theme 层
+     再钉一次 translateX(-50%)，防止将来别的全量 hover 规则再次误伤。 */
+  html body .image-node .upload-node-btn,
+  html body .image-node .upload-node-btn:hover {
+    transform: translateX(-50%) !important;
   }
 }

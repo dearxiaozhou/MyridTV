@@ -589,13 +589,13 @@ function setCanvasMode(open){
 }
 function setCreateMode(active, kind='smart'){
     creatingCanvas = active;
-    createCanvasKind = 'smart';
+    createCanvasKind = kind;
     if(active) trashMode = false;
     canvasGate.classList.toggle('creating', active);
     refreshGateViewControls();
     setStatus(active ? tr('canvas.enterCanvasName') : (canvases.length ? tr('canvas.chooseFirst') : tr('canvas.noCanvasCreateFirst')));
     if(active) {
-        gateTitleInput.placeholder = tr('canvas.newSmartCanvasPlaceholder') || tr('canvas.newCanvasPlaceholder');
+        gateTitleInput.placeholder = kind === 'short-drama' ? '短剧名称' : (tr('canvas.newSmartCanvasPlaceholder') || tr('canvas.newCanvasPlaceholder'));
         gateTitleInput.focus();
         gateTitleInput.select();
     } else {
@@ -1038,7 +1038,7 @@ function renderCanvasListInto(list){
                 </div>
             ` : ''}
         `;
-        if(!trashMode) row.querySelector('.canvas-open').onclick = () => openCanvas(item.id);
+        if(!trashMode) row.querySelector('.canvas-open').onclick = () => item.short_drama ? openShortDramaPage(item.id) : openCanvas(item.id);
         const titleEl = row.querySelector('.canvas-card-title');
         const editBtn = row.querySelector('.canvas-card-edit');
         if(editBtn && titleEl && !trashMode) {
@@ -1140,22 +1140,24 @@ function renderCanvasListInto(list){
 }
 async function createCanvas(){
     const customTitle = gateTitleInput?.value.trim();
-    const titleBase = tr('canvas.newSmartCanvas');
+    const drama = createCanvasKind === 'short-drama';
+    const titleBase = drama ? '自动短剧' : tr('canvas.newSmartCanvas');
     const title = customTitle || `${titleBase} ${new Date().toLocaleTimeString(window.StudioI18n?.lang() === 'en' ? 'en-US' : 'zh-CN', {hour:'2-digit', minute:'2-digit'})}`;
     trashMode = false;
     refreshGateViewControls();
     setStatus('Creating...');
     try {
-        const res = await fetch('/api/canvases', {
+        const res = await fetch(drama ? '/api/short-drama' : '/api/canvases', {
             method:'POST',
             headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({title, icon:'sparkles', kind:'smart'})
+            body:JSON.stringify(drama ? {action:'create', title} : {title, icon:'sparkles', kind:'smart'})
         });
         if(!res.ok) throw new Error(tr('canvas.createFailed'));
         const data = await res.json();
         setCreateMode(false);
         await loadCanvasList(false);
-        openSmartCanvasPage(data.canvas?.id);
+        if(drama) openShortDramaPage(data.id);
+        else openSmartCanvasPage(data.canvas?.id);
     } catch(e) {
         setStatus(tr('canvas.createFailed'));
         console.error(e);
@@ -1163,6 +1165,15 @@ async function createCanvas(){
 }
 async function createSmartCanvas(){
     setCreateMode(true);
+}
+function openShortDramaPage(id){
+    const url = '/static/short-drama.html?v=0.23.36' + (id ? '&id=' + encodeURIComponent(id) : '');
+    if(window.parent !== window) window.parent.postMessage({type:'open-page',page:'short-drama',url},location.origin);
+    else location.href = url;
+}
+/* 「短剧自动化」= 切到自动化创作模式首页，不预先建项目；项目在用户开始解析剧本时才落盘 */
+function enterShortDrama(){
+    openShortDramaPage(null);
 }
 function openSmartCanvasPage(id){
     if(!id) return;
@@ -1533,6 +1544,7 @@ window.returnToCanvasManager = returnToCanvasManager;
 normalizeGateActions();
 gateCreateBtn?.addEventListener('click', () => setCreateMode(true));
 gateCreateSmartBtn?.addEventListener('click', createSmartCanvas);
+document.getElementById('gateCreateDramaBtn')?.addEventListener('click', () => enterShortDrama());
 gateBackBtn.addEventListener('click', () => setTrashMode(false));
 gateTrashBtn.addEventListener('click', () => setTrashMode(true));
 gateRefreshBtn.addEventListener('click', () => trashMode ? loadTrashList() : loadCanvasList(false));

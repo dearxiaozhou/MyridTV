@@ -50,10 +50,11 @@
     ]}
   ];
 
-  /* 复用原有页面：src 与舞台 iframe 的 data-src 保持一致（含版本戳）。 */
+  /* 复用原有页面：comfy / storage / homebg 的版本戳须与对应 html 内资源戳、舞台 data-src 对齐；
+   * 每次改本地工作流页都要同步抬这里的戳，并在 ensureFrame 里硬刷新，避免 WebView2 吃旧文档。 */
   var FRAMES = {
     provider: { name: '平台与模型', src: '/static/api-settings.html?v=2026.11.15.simplify3' },
-    comfy: { name: '本地工作流', src: '/static/comfyui-settings.html?v=2026.10.25.btn-theme8&embed=settings' },
+    comfy: { name: '本地工作流', src: '/static/comfyui-settings.html?v=2026.12.06.comfy-ux3&embed=settings' },
     storage: { name: '资产目录', src: '/static/assets-root.html?v=2026.11.16.cardbg&embed=settings' },
     homebg: { name: '主页背景', src: '/static/home-background.html?v=2026.11.16.nobg3' }
   };
@@ -267,8 +268,8 @@
         window.setTimeout(function () { applyEmbedSkin(f); }, 80);
       });
       frames.appendChild(f);
-    } else if (key === 'storage' || key === 'homebg') {
-      /* 资产目录/主页背景每次进入都硬刷新：WebView2 会缓存旧文档，只靠版本戳比较不够，
+    } else if (key === 'storage' || key === 'homebg' || key === 'comfy') {
+      /* 资产目录 / 主页背景 / 本地工作流：每次进入硬刷新。WebView2 会缓存旧文档，只靠版本戳不够，
          带时间戳强制重新拉取，保证拿到的永远是最新底色/样式。 */
       f.src = FRAMES[key].src + '&t=' + Date.now();
     } else if (f.getAttribute('src') !== FRAMES[key].src) {
@@ -299,7 +300,7 @@
     var d = e.data || {};
     var p = host();
     var up = ['shell-forward', 'asset_library_updated', 'prompt_library_updated', 'home-bg-config-changed', 'open-page'];
-    var down = ['assets-dir-picked', 'studio-lang', 'studio-language', 'studio-ui-scale', 'studio-theme', 'home-bg-config-changed'];
+    var down = ['assets-dir-picked', 'comfy-dir-picked', 'studio-lang', 'studio-language', 'studio-ui-scale', 'studio-theme', 'home-bg-config-changed'];
     if (p && e.source !== p && up.indexOf(d.type) >= 0) {
       try { p.postMessage(d, '*'); } catch (err) {}
       return;

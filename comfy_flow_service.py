@@ -571,7 +571,7 @@ class ComfyJob:
             "started_at": self.started_at,
             "finished_at": self.finished_at,
             "elapsed": max(0, elapsed),
-            "cancellable": self.status in (STATUS_QUEUED, STATUS_RUNNING),
+            "cancellable": self.status in (STATUS_QUEUED, STATUS_RUNNING, STATUS_STARTING),
         }
 
 
@@ -849,7 +849,8 @@ class JobManager:
         job._cancel_requested = True
         # 只有真正在 ComfyUI 里跑起来的任务才需要 /interrupt；
         # 还在排队的一律只出队 —— 否则会把队首那个不相干的任务一起打断。
-        should_interrupt = job.status == STATUS_RUNNING
+        # starting = ComfyUI still launching; treat like running for cancel/interrupt.
+        should_interrupt = job.status in (STATUS_RUNNING, STATUS_STARTING)
         with self._lock:
             if job.id in self._queue:
                 self._queue = [jid for jid in self._queue if jid != job.id]
@@ -859,7 +860,7 @@ class JobManager:
                 _request_json("/interrupt", "POST", {}, timeout=10)
             except Exception:
                 pass
-        if job.status in (STATUS_QUEUED, STATUS_RUNNING):
+        if job.status in (STATUS_QUEUED, STATUS_RUNNING, STATUS_STARTING):
             job.status = STATUS_CANCELLED
             job.finished_at = time.time()
         self._save()

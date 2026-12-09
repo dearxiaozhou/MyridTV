@@ -59,6 +59,9 @@ def main():
     import myridtv_agent_state as _st
     _st._agent_get_canvas = fake_get_canvas
     _st._agent_http = fake_http
+    # 默认生图清单已按产品要求清空（return {}）；桩一个假模型，让"正常流程"分支能建生成节点，
+    # 否则 _agent_select_configured_image_model 会抛"未找到默认生图模型"导致误判为回归。
+    _st._agent_configured_image_models = lambda provider_id: ["fake/text-to-image"]
 
     # ---- 1) 阶段守卫：发现阶段调工具必须被拦截 ----
     # 文本节点默认走 Sidebar（不进画布），故用 user_text="放到画布" 强制走画布路径，

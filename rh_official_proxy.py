@@ -274,7 +274,7 @@ write_static_app_config(json.dumps(APP_CONFIG, ensure_ascii=False, indent=2))
 TASKS = {}
 TASKS_LOCK = threading.Lock()
 PERSISTENT_TASKS_FILE = USER_DATA_DIR / "data" / "canvas_tasks.json"
-STATIC_VERSION = "2026.10.25.btn-theme8"
+STATIC_VERSION = "2026.12.08.tela-crf8"
 OUTPUT_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 # Windows 版 Python 的 mimetypes 不带 webp，猜不出来会回落成
 # application/octet-stream，浏览器按未知类型拒绝渲染（风格缩略图会全变空白）。
@@ -444,9 +444,11 @@ import myridtv_video_codec
 import myridtv_libraries
 import myridtv_codex
 import myridtv_chat
+import myridtv_short_drama
 import myridtv_rh_taskflow
 import myridtv_provider_image
 import myridtv_workflow_assets
+import comfy_ui_import
 import myridtv_window_fix
 import myridtv_agent_receipt
 import myridtv_rh_api
@@ -469,6 +471,7 @@ import myridtv_comfy
 import myridtv_runninghub
 import myridtv_rh_catalog
 import myridtv_volcengine
+import myridtv_tela
 
 myridtv_http.configure(lambda: runninghub_api_base())
 
@@ -549,6 +552,11 @@ myridtv_volcengine.configure(
     lambda source_url, service='auto': upload_cloud_media_direct(source_url, service=service),
     lambda task_id: _task_console_is_cancelled(task_id),
     lambda provider_id='', agent_entry=None: read_chat_key(provider_id, agent_entry),
+)
+
+myridtv_tela.configure(
+    lambda: LOG_FILE,
+    lambda task_id: _task_console_is_cancelled(task_id),
 )
 
 myridtv_libraries.configure(
@@ -699,6 +707,11 @@ def _probe_recovering_remote_tasks():
                 pending = []
                 for tid, st in list(myridtv_task_state.TASKS.items()):
                     if not isinstance(st, dict):
+                        continue
+                    # Tela 任务由 myridtv_tela.poll_tela_video_task 自行轮询 :8765，
+                    # 不能走 RunningHub reconcile —— vid_ 前缀查 RH 必得 FAILED，
+                    # 会把正在跑的 Tela 任务误标失败并套上火山错误文案。
+                    if str(st.get("backend") or "").strip().lower() == "tela":
                         continue
                     if str(st.get("status") or "").strip().lower() not in non_terminal:
                         continue
@@ -1631,6 +1644,15 @@ def _volcengine_canvas_title_for_output(canvas_id):
 def submit_volcengine_canvas_video_task(payload):
     return myridtv_volcengine.submit_volcengine_canvas_video_task(payload)
 
+def is_tela_canvas_video_payload(payload):
+    return myridtv_tela.is_tela_canvas_video_payload(payload)
+
+def submit_tela_canvas_video_task(payload):
+    return myridtv_tela.submit_tela_canvas_video_task(payload)
+
+def tela_fetch_models(payload=None):
+    return myridtv_tela.tela_fetch_models((payload or {}).get("provider_id") or "tela")
+
 def refresh_canvas_task_state(task_id):
     return myridtv_rh_taskflow.refresh_canvas_task_state(task_id)
 
@@ -2157,6 +2179,72 @@ class Handler(BaseHTTPRequestHandler):
             self._send(502, {"ok": False, "error": f"读取 ComfyUI 节点元数据失败: {str(exc)[:200]}"})
         return
 
+    def _get_api_comfyui_local_workflows(self):
+        """列出 ComfyUI user/default/workflows 里的界面格式工作流（供一键导入，免手工导出）。"""
+        try:
+            instances = read_comfy_instances()
+            dirs = comfy_ui_import.local_workflow_dirs(instances)
+            self._send(200, {"ok": True,
+                             "dirs": [str(d) for d in dirs],
+                             "items": comfy_ui_import.list_local_workflows(instances)})
+        except Exception as exc:
+            self._send(500, {"ok": False, "error": f"扫描 ComfyUI 工作流目录失败: {str(exc)[:200]}"})
+        return
+
+    def _post_api_comfyui_import_local(self, payload):
+        """把 ComfyUI 的界面格式工作流转成 API 图注册进来，并写入组开关元数据。"""
+        src = str((payload or {}).get("path") or "").strip()
+        if not src or not Path(src).is_file():
+            self._send(400, {"ok": False, "error": "工作流文件不存在"})
+            return
+        try:
+            # 尽力拿节点声明来纠正旧工作流非法 widget 值（如 SeedVR2 cache_model='sdpa'）；
+            # ComfyUI 没开/超时就用 None，convert 保持纯静态转换，离线导入照旧可用。
+            try:
+                node_info = comfy_flow_service.load_object_info(timeout=8)
+            except Exception:
+                node_info = None
+            conv = comfy_ui_import.convert(comfy_ui_import.read_local(src), node_info)
+            name = str((payload or {}).get("name") or "").strip() or Path(src).stem
+            # 整份写入，不按「多管线」拆成 N 条：ComfyUI 里一张图带多条流是常态，
+            # 拆开会让右侧只剩其中一条流（老王 2026-11-20：要看到自己画的那张图）。
+            cfg = {
+                "groups": conv["groups"],
+                "default_modes": conv["default_modes"],
+                "ui_graph": conv.get("ui_graph") or {},
+                "imported_from": src,
+                "import_warnings": conv["warnings"],
+            }
+            record = myridtv_workflow_assets.upsert_flat_workflow(name, conv["workflow"], cfg)
+            # 自动暴露媒体/提示词槽位：本地 ComfyUI 文件里没有 config.fields，
+            # 不补的话画布上传的图无处注入、提示词进不去，自动裁剪也算不出来
+            # （表现为「用的还是工作流自带的图片和提示词」）。幂等，保留手工字段。
+            exposed = {"added": 0}
+            try:
+                exposed = myridtv_comfy.auto_expose_workflow_fields(name) or exposed
+            except Exception:
+                pass
+            self._send(200, {"ok": True, "name": name, "stats": conv["stats"],
+                             "groups": conv["groups"], "warnings": conv["warnings"],
+                             "file_name": (record or {}).get("name") or name,
+                             "exposed_fields": exposed.get("added", 0)})
+        except ApiError as exc:
+            self._send(exc.status, {"ok": False, "error": exc.detail})
+        except Exception as exc:
+            self._send(500, {"ok": False, "error": f"导入失败: {str(exc)[:200]}"})
+        return
+
+    def _get_api_comfyui_detect(self):
+        """自动抓取 ComfyUI 安装位置：已保存的 / 正在运行的 / 扫盘发现的（供一键设好，免手填）。"""
+        try:
+            saved = read_comfy_instances()
+            rows = comfy_ui_import.detect_candidates(saved)
+            self._send(200, {"ok": True, "candidates": rows,
+                             "saved": [str((x or {}).get("path") or "") for x in saved]})
+        except Exception as exc:
+            self._send(500, {"ok": False, "error": f"自动查找失败: {str(exc)[:200]}"})
+        return
+
     def _get_api_comfyui_queue(self):
         # 排队视图：正在跑的 + 还在排的（含位次），供前端显示「排队中 · 第 N 位」
         self._send(200, comfy_flow_service.MANAGER.queue_snapshot())
@@ -2280,6 +2368,8 @@ class Handler(BaseHTTPRequestHandler):
                 '/api/comfyui/instances': '_get_api_comfyui_instances',
                 '/api/comfyui/status': '_get_api_comfyui_status',
                 '/api/comfyui/object-info': '_get_api_comfyui_object_info',
+                '/api/comfyui/local-workflows': '_get_api_comfyui_local_workflows',
+                '/api/comfyui/detect': '_get_api_comfyui_detect',
                 '/api/comfyui/queue': '_get_api_comfyui_queue',
                 '/api/comfyui/jobs': '_get_api_comfyui_jobs',
                 '/api/comfyui/recent-outputs': '_get_api_comfyui_recent_outputs',
@@ -2411,6 +2501,7 @@ class Handler(BaseHTTPRequestHandler):
 
     _POST_ROUTES_B1 = {
         "/api/update-check": "_post_api_update_check",
+        "/api/comfyui/import-local": "_post_api_comfyui_import_local",
         "/api/asset-library/libraries": "_post_api_asset_library_libraries",
         "/api/asset-library/categories": "_post_api_asset_library_categories",
         "/api/asset-library/items/versions": "_post_api_asset_library_items_versions",
@@ -2865,7 +2956,10 @@ class Handler(BaseHTTPRequestHandler):
     }
 
     def _postc_00(self, request_path, payload, canvas_route, canvas_id, workflow_route, workflow_name):
-        """do_POST 谓词链 #0：原分支条件逐字（request_path == "/api/canvas-video" and is_volcengine_can...）"""
+        """do_POST 谓词链 #0：canvas-video 分流（Tela 直连 / 火山引擎）"""
+        if request_path == "/api/canvas-video" and is_tela_canvas_video_payload(payload):
+            self._send(200, submit_tela_canvas_video_task(payload))
+            return True
         if request_path == "/api/canvas-video" and is_volcengine_canvas_video_payload(payload):
             self._send(200, submit_volcengine_canvas_video_task(payload))
             return True
@@ -3096,6 +3190,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, handle_ai_upload(raw_body, content_type, _dir, _prefix, _subdir))
                 return
             payload = json.loads(raw_body.decode("utf-8") or "{}") if raw_body else {}
+            if request_path == "/api/short-drama":
+                self._send(200, myridtv_short_drama.handle(payload, read_api_providers()))
+                return
             _rm = Handler._POST_ROUTES_B1.get(request_path)
             if _rm is not None:
                 getattr(self, _rm)(payload)
@@ -3217,32 +3314,8 @@ class Handler(BaseHTTPRequestHandler):
         return
 
     def _put_canvas_item(self, payload, request_path, canvas_route, canvas_id, workflow_route, workflow_name):
-        """do_PUT 路由表 handler：原分支 route ('canvas', 'item') 机械表化（体逐字）
-        + 重命名联动：标题变化时同步输出素材文件夹并重写画布内所有引用 url。"""
-        payload = payload if isinstance(payload, dict) else {}
-        current = read_canvas_record(canvas_id, include_deleted=True)
-        renamed = None
-        new_title = payload.get("title")
-        old_title = current.get("title")
-        if new_title is not None and str(new_title).strip() != str(old_title or "").strip():
-            info = myridtv_media_localize.rename_canvas_output_folder(old_title, new_title, canvas_id)
-            if info:
-                # 改写既有画布数据里的引用（payload 可能只带了 title，未带 nodes）
-                rewritten = myridtv_media_localize.rewrite_output_urls(current, info["old_folder"], info["new_folder"])
-                if isinstance(rewritten, dict):
-                    if "nodes" in rewritten:
-                        payload["nodes"] = rewritten.get("nodes")
-                    if "artifacts" in rewritten:
-                        payload["artifacts"] = rewritten.get("artifacts")
-                    if "cover" in rewritten:
-                        payload["cover"] = rewritten.get("cover")
-                renamed = info
-        saved = save_canvas_record(canvas_id, payload)
-        resp = {"ok": True, "canvas": saved}
-        if renamed:
-            resp["renamed"] = renamed
-        self._send(200, resp)
-        return
+        saved = save_canvas_record(canvas_id, payload if isinstance(payload, dict) else {})
+        self._send(200, {"ok": True, "canvas": saved})
 
     _PUT_ROUTES = [
         ('exact', '/api/providers', "_put_api_providers"),

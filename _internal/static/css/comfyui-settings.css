@@ -1119,7 +1119,15 @@ html.in-settings-panel .sidebar {
 html.in-settings-panel .content { min-width:0 !important; }
 html.in-settings-panel .content-head { padding:14px 18px !important; }
 html.in-settings-panel .content-head .editor-title { font-size:17px !important; }
-html.in-settings-panel .graph-svg-wrap { height:520px !important; }
+/* 2026-12-09 老王：设置面板里把工作流图谱画布放大成正方形——宽度拉满（去 12px 边距）、
+   高度随宽度自适应（aspect-ratio 1:1 = 正方形），比原来固定 520px 更高更开阔。 */
+html.in-settings-panel .graph-svg-wrap {
+    width:100% !important;
+    height:auto !important;
+    aspect-ratio:1 / 1 !important;
+    min-height:0 !important;
+    margin:0 !important;
+}
 html.in-settings-panel #previewContent { max-height:none !important; }
 html.in-settings-panel #previewCard.canvas-preview-below #previewContent { max-width:100%; }
 
@@ -1237,4 +1245,264 @@ html.in-settings-panel .workflow-panel-comfy > .example-hint {
     /* 上下相邻块各自带 8px 外边距，这里归零后两侧间距正好 8px（原来 16px 的一半） */
     margin-top: 0 !important;
     margin-bottom: 0 !important;
+}
+
+/* 2026-11-20：从 ComfyUI 直接导入的本地工作流列表 */
+.comfy-local-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 2px 0;
+}
+.comfy-local-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    padding: 6px 8px;
+    border: 1px solid var(--x-line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--x-text);
+    cursor: pointer;
+}
+.comfy-local-item .nm { font-size: 12px; font-weight: 700; }
+.comfy-local-item .meta { font-size: 10px; color: var(--x-muted); }
+.comfy-local-empty { font-size: 11px; color: var(--x-muted); line-height: 1.5; padding: 4px 2px; }
+
+/* 2026-11-20 老王：安装位置改成「自动查找 / 选择文件夹」两条路，去掉保存按钮与示例，
+ * 状态行只读显示当前路径（点选候选或手动选完立即生效，无需再点保存）。 */
+.comfy-path-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 20px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--x-muted);
+}
+.comfy-path-status .cps-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--x-text);
+}
+.comfy-path-status .cps-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--x-muted);
+}
+.comfy-path-status .cps-dot.ok { background: var(--x-ok); }
+.comfy-path-status .cps-dot.miss { background: #d9534f; }
+.comfy-path-status .cps-dot.wait { background: #d9a441; }
+
+.comfy-path-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.comfy-path-actions .upload-btn {
+    width: auto;
+    height: 34px !important;
+    border-style: solid !important;
+    border-color: var(--x-line-strong) !important;
+    border-radius: 8px;
+    color: var(--x-text) !important;
+    font-size: 11px;
+    font-weight: 800;
+}
+.comfy-path-actions .upload-btn:hover {
+    border-color: var(--x-accent, var(--x-text)) !important;
+    color: var(--x-accent, var(--x-text)) !important;
+}
+
+/* 2026-11-20：按 ComfyUI 真实布局渲染时的组框与「已关闭」节点 */
+.ggroup rect {
+    fill: rgba(127, 127, 127, .06);
+    stroke: var(--line);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    pointer-events: none;
+}
+.ggroup text {
+    font-size: 10px;
+    font-weight: 800;
+    fill: var(--muted);
+    opacity: .75;
+    pointer-events: none;
+}
+.gnode.is-off rect { opacity: .38; }
+.gnode.is-off .gn-title,
+.gnode.is-off .gn-sub { opacity: .45; }
+
+/* 图右下角的布局说明（按 ComfyUI 原布局渲染时才有） */
+.graph-layout-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .28);
+    color: var(--x-muted);
+    font-size: 10px;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 7;
+}
+body.studio-theme-light .graph-layout-hint { background: rgba(255, 255, 255, .7); }
+
+/* 2026-12-06：安装目录「已配置」与 Comfy「运行中」拆开 —— 路径点不再冒充运行绿灯 */
+.comfy-path-status .cps-dot.set {
+    background: var(--x-accent, #5b8def);
+}
+.comfy-run-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--x-muted);
+}
+.comfy-run-status .crs-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--x-text);
+}
+.comfy-run-status .crs-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--x-muted);
+}
+.comfy-run-status .crs-dot.ok { background: var(--x-ok, #22c55e); }
+.comfy-run-status .crs-dot.miss { background: #d9534f; }
+.comfy-run-status .crs-dot.wait {
+    background: #d9a441;
+    box-shadow: 0 0 0 0 rgba(217, 164, 65, .45);
+    animation: crs-pulse 1.2s ease-out infinite;
+}
+@keyframes crs-pulse {
+    70% { box-shadow: 0 0 0 6px rgba(217, 164, 65, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0); }
+}
+.comfy-start-btn {
+    flex: 0 0 auto;
+    margin-left: auto;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--x-line-strong, var(--line-strong));
+    background: var(--x-soft, var(--soft));
+    color: var(--x-text, var(--text));
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.comfy-start-btn:hover {
+    border-color: var(--x-accent, var(--text));
+    color: var(--x-accent, var(--text));
+}
+.action-btn.save-btn.is-dirty {
+    border-color: var(--x-accent, #eab308) !important;
+    color: var(--x-accent, #eab308) !important;
+    box-shadow: inset 0 0 0 1px rgba(234, 179, 8, .25);
+}
+.action-btn.save-btn.is-dirty::after {
+    content: ' · 未保存';
+    font-weight: 800;
+    opacity: .9;
+}
+
+/* 2026-12-06：左侧列表统一标签 —— 已导入 / 未导入 / 内置 */
+.wf-tag {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    border: 1px solid var(--x-line, var(--line));
+    background: rgba(255,255,255,.04);
+    color: var(--x-muted, var(--muted));
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    line-height: 1;
+    white-space: nowrap;
+}
+.wf-tag-ready {
+    border-color: rgba(34, 197, 94, .45);
+    background: rgba(34, 197, 94, .12);
+    color: #4ade80;
+}
+.wf-tag-pending {
+    border-color: rgba(148, 163, 184, .35);
+    background: rgba(148, 163, 184, .08);
+    color: var(--x-muted, var(--muted));
+}
+.wf-tag-builtin {
+    border-color: var(--x-line-strong, var(--line-strong));
+    background: var(--x-soft, var(--soft));
+    color: var(--x-muted, var(--muted));
+}
+.workflow-card .wf-tag { margin-left: 4px; }
+.workflow-card.active .wf-tag-ready {
+    border-color: rgba(34, 197, 94, .55);
+    background: rgba(34, 197, 94, .16);
+}
+.workflow-card.active .wf-tag-builtin {
+    background: var(--panel);
+}
+
+/* Comfy 扫描列表与已配置列表同一套行结构 */
+.comfy-local-item {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 38px;
+}
+.comfy-local-item .comfy-local-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+}
+.comfy-local-item .nm {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.comfy-local-item .meta {
+    font-size: 10px !important;
+    font-weight: 700;
+    color: var(--x-muted, var(--muted)) !important;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.comfy-local-item.is-imported {
+    border-color: rgba(34, 197, 94, .22);
+}
+.comfy-local-item.is-pending:hover {
+    border-color: var(--x-accent, var(--x-line-strong));
+}
+.comfy-local-item.is-imported .nm {
+    color: var(--x-text, var(--text));
 }

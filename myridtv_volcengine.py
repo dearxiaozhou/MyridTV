@@ -520,6 +520,9 @@ def volcengine_video_content(payload):
         if not video_items:
             raise ApiError(400, "视频参考处理失败：无法读取视频或抽取关键帧。请确认视频文件存在，或使用素材库 asset:// 视频。")
         content.extend(video_items)
+    for audio in (payload or {}).get("audios") or []:
+        if isinstance(audio, str) and audio.startswith(("data:audio/wav;base64,", "data:audio/mp3;base64,")):
+            content.append({"type": "audio_url", "audio_url": {"url": audio}, "role": "reference_audio"})
     return content
 
 

@@ -5063,6 +5063,26 @@ function comfyRunParamValue(runSettings, field){
     if(key && store[key] !== undefined) return store[key];
     return undefined;
 }
+// 大框提示词 → 各 prompt 字段的取值。老王 2026-11-24：
+// 【MM-IMAGE】这类「两个提示词字段全是 auto_prompt_、分别喂两张输出图」的工作流，
+// 大框文字要同时进所有自动字段，否则第二张图（图像编辑）一直用工作流写死的指令。
+// 判定条件收紧为「全部字段都是自动暴露且 ≥2 个」——Krea2-文生巨物是
+// 「手填字段 + auto 字段」混合，不能一起填，否则毁掉手填那路的语义。
+function comfyFillPromptValues(promptFields, runSettings, boxPrompt, values){
+    const allAuto = promptFields.length >= 2
+        && promptFields.every(f => String(f?.id || '').startsWith('auto_prompt_'));
+    promptFields.forEach((field, index) => {
+        const userVal = comfyRunParamValue(runSettings, field);
+        const boxText = (allAuto || index === 0) ? (boxPrompt ?? '') : '';
+        if(String(boxText).trim() !== ''){
+            values[field.id] = boxText;
+        } else if(userVal !== undefined && userVal !== null && String(userVal).trim() !== ''){
+            values[field.id] = userVal;
+        } else {
+            values[field.id] = (allAuto || index === 0) ? boxText : (field.default ?? '');
+        }
+    });
+}
 // 「重载工作流」的广播入口：画布侧收到工作流配置页的「重载」后清缓存 → 重新读盘 → 重绘。
 // 按钮只在工作流配置页（comfyui-settings.html），画布节点面板不再放按钮（老王 2026-10-24）。
 function comfyReloadOnBroadcast(name){
@@ -5751,7 +5771,7 @@ function smartComfyRandomValue(field){
     return Math.floor(value);
 }
 function setDynamicSetting(key, value, opts={}){
-    const numericKeys = new Set(['count','width','height','videoDuration','enhanceStrength','enhanceUpscaleRes','editUpscaleRes','customRatioWidth','customRatioHeight','customWidth','customHeight']);
+    const numericKeys = new Set(['count','width','height','videoDuration','videoSteps','videoCfg','videoSeed','videoCrf','enhanceStrength','enhanceUpscaleRes','editUpscaleRes','customRatioWidth','customRatioHeight','customWidth','customHeight']);
     const layoutKeys = new Set(['provider_id','model','resolution','ratio','videoProvider','videoModel','videoAspect','videoResolution','videoReferenceMode','videoExtendMode','comfyMode','comfyWorkflow','quality','count','enhanceUpscaleRes','editUpscaleRes','rhConfigKey','rhPayment','rhInstanceType']);
     settings[key] = numericKeys.has(key) && value !== '' ? Number(value) : value;
     if(key === 'provider_id') settings.model = '';
@@ -5803,6 +5823,40 @@ function setVideoSpecSetting(key, value){
         settings.videoResolution = value || '';
     } else if(key === 'videoGenerateAudio') {
         settings.videoGenerateAudio = !settings.videoGenerateAudio;
+    } else if(key === 'videoSteps') {
+        // Tela 专属：采样步数。12 步是细节与速度的甜点（实测 6 步细节量 6.9、
+        // 12 步 12.8、25 步反而掉到 7.9），空/非法落 12。
+        const n = Math.round(Number(value));
+        settings.videoSteps = (Number.isFinite(n) && n > 0) ? Math.min(60, n) : 6;
+    } else if(key === 'videoCfg') {
+        // Tela 专属：提示词服从度，空/非法落默认 1.0
+        const n = Number(value);
+        settings.videoCfg = (Number.isFinite(n) && n > 0) ? Math.min(20, n) : 1;
+    } else if(key === 'videoSeed') {
+        // Tela 专属：种子，-1 与 0 都表示随机；合法范围 -1 ~ 4294967295
+        const n = Math.trunc(Number(value));
+        settings.videoSeed = (Number.isFinite(n) && n >= -1) ? Math.min(4294967295, n) : 0;
+    } else if(key === 'videoPixFmt') {
+        // Tela 专属：输出像素格式。yuv420p 默认（文件小、色度减半）；
+        // yuv444p 保全色度，是"视频与图片色差大"最直接的一刀。
+        settings.videoPixFmt = (String(value).toLowerCase() === 'yuv444p') ? 'yuv444p' : 'yuv420p';
+    } else if(key === 'videoCrf') {
+        // Tela 专属：H.264 CRF，0=无损，16 为服务端默认；空值=交给服务端默认
+        if(String(value).trim() === '') { delete settings.videoCrf; }
+        else {
+            const n = Math.round(Number(value));
+            if(Number.isFinite(n) && n >= 0 && n <= 51) settings.videoCrf = n;
+            else delete settings.videoCrf;
+        }
+    } else if(key === 'videoNegPrompt') {
+        // Tela 专属：负面提示词。留空=后端用内置默认（治塑料感）；
+        // 只有 CFG>1 时才会下发给 Tela（官方限制）。
+        const text = String(value === undefined || value === null ? '' : value).trim();
+        if(text) settings.videoNegPrompt = text;
+        else delete settings.videoNegPrompt;
+    } else if(key === 'videoDeoil') {
+        // Tela 专属：去油开关（抑制磨皮/蜡质高光）。内置词不含风格词，3D 渲染也安全。
+        settings.videoDeoil = !settings.videoDeoil;
     } else {
         return;
     }
@@ -5830,6 +5884,22 @@ function syncVideoSpecControl(){
     });
     control.querySelectorAll('[data-param="videoDuration"]').forEach(input => {
         if(document.activeElement !== input) input.value = duration;
+    });
+    // Tela 专属参数：切节点/重渲染时回填当前节点自己的值，避免显示成上一个节点的设置
+    [['videoSteps', 6], ['videoCfg', 1], ['videoSeed', 0]].forEach(([key, fallback]) => {
+        control.querySelectorAll(`[data-param="${key}"]`).forEach(input => {
+            if(document.activeElement === input) return;
+            const raw = settings[key];
+            input.value = (raw === undefined || raw === null || raw === '') ? fallback : raw;
+        });
+    });
+    // 像素格式按钮激活态（420p 为默认，settings 里没显式值时也点亮 420p）
+    control.querySelectorAll('[data-param="videoNegPrompt"]').forEach(input => {
+        if(document.activeElement === input) return;
+        input.value = settings.videoNegPrompt || '';
+    });
+    control.querySelectorAll('[data-toggle-param="videoDeoil"]').forEach(btn => {
+        btn.classList.toggle('active', !!settings.videoDeoil);
     });
     control.querySelectorAll('[data-toggle-param="videoGenerateAudio"]').forEach(btn => {
         btn.classList.toggle('active', !!settings.videoGenerateAudio);
@@ -7905,7 +7975,13 @@ function imageResolutionCacheKey(img){
 }
 function reconcileSingleImageAspect(owner, item, width, height, intrinsicGroupMember=false){
     if(!owner || (owner.images || []).length !== 1 || owner.images[0] !== item || owner.groupLayout?.mode === 'preserve') return false;
-    if(owner.cardSizing === 'manual' || owner.generationFrameLocked) return false;
+    // 2026-12-08 老王：ComfyUI 自定义工作流出图后节点框卡在默认 16:9 的根因——
+    // generationFrameLocked 全项目只设 true、从不清，把「按真实图比例拨正框」这一步永久挡住了。
+    // 生成过程中仍要锁框防抖；一旦本次生成结算完成（succeeded），就放行拨正。
+    // cardSizing==='manual'（用户手动拉过的框）照旧一步都不碰。
+    const runSettled = ['succeeded','failed','cancelled'].includes(owner.generationState);
+    const lockRelaxed = owner.runSettings?.engine === 'comfy' && runSettled;  // 只放行 ComfyUI，API 类开跑前就已按 spec 算对框，不参与
+    if(owner.cardSizing === 'manual' || (owner.generationFrameLocked && !lockRelaxed)) return false;
     const displayW = Number(owner.w), displayH = Number(owner.h);
     if(!(displayW > 24 && displayH > 24)) return false;
     const ratio = width / height;
@@ -7919,6 +7995,10 @@ function reconcileSingleImageAspect(owner, item, width, height, intrinsicGroupMe
     if(autoGroup){
         owner.cardSize = {width:w, height:h};
         owner.cardSizing = 'intrinsic';
+    } else if(owner.cardSize && (owner.cardSize.width !== w || owner.cardSize.height !== h)){
+        // 非 autoGroup 也要同步 cardSize：imageLayout 优先拿 cardSize 覆盖 w/h，
+        // 只改 w/h 不改 cardSize 的话，竖图看着还是停在旧的 16:9 卡框里。
+        owner.cardSize = {width:w, height:h};
     }
     return true;
 }
@@ -9812,7 +9892,7 @@ world.addEventListener('mouseout', event => {
 world.addEventListener('mousemove', event => syncNodePortHoverFromPointer(event.clientX, event.clientY), true);
 world.addEventListener('mouseleave', () => { clearNodePortHover(); clearNodeBodyHover(); });
 // ===== 拖线落空 → 选节点类型（createMenu 复用） =====
-// 菜单里 8 张卡对应的节点类型。判定"能不能接"要按连线方向分开看：
+// 菜单里 7 张卡对应的节点类型。判定"能不能接"要按连线方向分开看：
 //  - 往下游接（fromPort==='out'，新节点是终点）：新节点得有能吃这个输入的口子
 //  - 往上游接（fromPort==='in'，新节点是起点）：新节点得出得了东西给下游
 const PORT_DROP_CREATE_TYPES = {
@@ -9822,7 +9902,6 @@ const PORT_DROP_CREATE_TYPES = {
     loop:      {nodeType:'smart-loop',   labelKey:null},
     generator: {nodeType:'smart-image',  labelKey:null},
     video:     {nodeType:'smart-image',  labelKey:null},
-    rh:        {nodeType:'smart-image',  labelKey:null},
     comfy:     {nodeType:'smart-image',  labelKey:null}
 };
 // 拖的是输入口（反向拖）时，提示词节点才是合理的上游；拖输出口时它自己没输入口，接不了
@@ -12879,9 +12958,15 @@ function buildPromptRequest(node, overrideDefaultImages=null, consumeDefault=fal
     const blockedRefs = blockedInputRefKeys(node);
     const hasOverrideImages = Array.isArray(overrideDefaultImages);
     const preferredRenderedRefs = !hasOverrideImages && selectedNode()?.id === node?.id ? renderedInputMediaRefs() : [];
+    // 批量产出节点（ComfyUI/RH）刚建好还没渲染缩略图行，renderedInputMediaRefs 必为空。
+    // 此时回退读批量节点预先存好的 runPromptRefs —— 与 canvasAgentBatchRunNodes 的 API 分支同源，
+    // 否则 ComfyUI 分支拿不到任何参考图，报"当前 0 张"（2026-12-08 老王 Qwen 图生图批量失败）。
+    const batchPresetRefs = !hasOverrideImages && !preferredRenderedRefs.length && Array.isArray(node?.runPromptRefs)
+        ? node.runPromptRefs.filter(img => img && img.url)
+        : [];
     const defaultCandidates = hasOverrideImages
         ? overrideDefaultImages
-        : (preferredRenderedRefs.length ? preferredRenderedRefs : defaultReferenceImagesFor(node, consumeDefault, ctx));
+        : (preferredRenderedRefs.length ? preferredRenderedRefs : (batchPresetRefs.length ? batchPresetRefs : defaultReferenceImagesFor(node, consumeDefault, ctx)));
     const filteredDefaultImages = defaultCandidates
         .filter(img => !blockedRefs.has(inputRefKey(img)));
     const defaultRefs = uniqueReferenceImages(filteredDefaultImages);
@@ -13797,21 +13882,9 @@ async function generateComfyUrlsWithSettings(runSettings, prompt, refs, node=nul
         {fields:videoFields, refs:videoRefs},
         {fields:audioFields, refs:audioRefs},
     ]);
-    promptFields.forEach((field, index) => {
-        // 2026-10-07 BUGFIX：提示词一律以「大框」（composer 提示词输入框）为准。
-        // 原先参数区 textarea 字段（comfyParams[field.id]）优先、大框只做兜底，
-        // 导致旧残留把用户在大框里写的提示词整段压住；现在反转优先级。
-        // 大框为空（级联/循环等无 UI 输入场景）才回退参数区字段，再回退 default。
-        const userVal = comfyRunParamValue(runSettings, field);
-        const boxText = index === 0 ? (prompt ?? '') : '';
-        if(String(boxText).trim() !== ''){
-            values[field.id] = boxText;
-        } else if(userVal !== undefined && userVal !== null && String(userVal).trim() !== ''){
-            values[field.id] = userVal;
-        } else {
-            values[field.id] = index === 0 ? boxText : (field.default ?? '');
-        }
-    });
+    // 2026-10-07 BUGFIX：提示词一律以「大框」（composer 提示词输入框）为准。
+    // 2026-11-24：多自动提示词字段（MM-IMAGE 双输出）时大框同时喂所有字段，详见 comfyFillPromptValues。
+    comfyFillPromptValues(promptFields, runSettings, prompt, values);
     const assignMediaFields = async (mediaFields, mediaRefs) => {
         for(let i = 0; i < mediaFields.length && i < mediaRefs.length; i++){
             values[mediaFields[i].id] = await comfyNameForRef(mediaRefs[i]);
@@ -14339,21 +14412,9 @@ async function buildComfyWorkflowJobPayload(node, runSettings, prompt, refs){
         {fields:videoFields, refs:videoRefs},
         {fields:audioFields, refs:audioRefs},
     ]);
-    promptFields.forEach((field, index) => {
-        // 2026-10-07 BUGFIX：提示词一律以「大框」（composer 提示词输入框）为准。
-        // 原先参数区 textarea 字段（comfyParams[field.id]）优先、大框只做兜底，
-        // 导致旧残留把用户在大框里写的提示词整段压住；现在反转优先级。
-        // 大框为空（级联/循环等无 UI 输入场景）才回退参数区字段，再回退 default。
-        const userVal = comfyRunParamValue(runSettings, field);
-        const boxText = index === 0 ? (prompt ?? '') : '';
-        if(String(boxText).trim() !== ''){
-            values[field.id] = boxText;
-        } else if(userVal !== undefined && userVal !== null && String(userVal).trim() !== ''){
-            values[field.id] = userVal;
-        } else {
-            values[field.id] = index === 0 ? boxText : (field.default ?? '');
-        }
-    });
+    // 2026-10-07 BUGFIX：提示词一律以「大框」（composer 提示词输入框）为准。
+    // 2026-11-24：多自动提示词字段（MM-IMAGE 双输出）时大框同时喂所有字段，详见 comfyFillPromptValues。
+    comfyFillPromptValues(promptFields, runSettings, prompt, values);
     const assignMediaFields = async (mediaFields, mediaRefs) => {
         for(let i = 0; i < mediaFields.length && i < mediaRefs.length; i++){
             values[mediaFields[i].id] = await comfyNameForRef(mediaRefs[i]);
@@ -14627,7 +14688,6 @@ if(type === 'script' || type === 'llm') return finish(createPromptNode(p.x - 158
 if(type === 'loop') return finish(createLoopNode(p.x - 135, p.y - 95));
     if(type === 'generator') return finish(createSmartGeneratorNode(p, {engine:'blender', apiKind:'image', title:'3D预演'}));
     if(type === 'video') return finish(createSmartGeneratorNode(p, {engine:'api', apiKind:'video', title:'视频生成'}));
-    if(type === 'rh') return finish(createSmartGeneratorNode(p, {engine:'runninghub', apiKind:'image', title:'RH生成'}));
  if(type === 'comfy') return finish(createSmartGeneratorNode(p, {engine:'comfy', comfyMode:'custom', comfyWorkflow:comfyWorkflows[0]?.name || '', apiKind:'image', title:'ComfyUI 生成'}));
     return finish(createImageNodeAt(p));
 }

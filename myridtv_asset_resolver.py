@@ -51,6 +51,25 @@ def output_asset_subdir_for_kind(kind="image"):
     return ""
 
 
+def output_folder_canvas_id(folder):
+    """Return the owner encoded in a canvas output directory name."""
+    if folder.startswith("c-") and "__" not in folder:
+        return folder[2:]
+    return folder.rpartition("__")[2] if "__" in folder else ""
+
+
+def canvas_output_directories(root, canvas_id):
+    """List existing output directories belonging to this canvas."""
+    try:
+        return sorted(
+            folder for folder in root.iterdir()
+            if output_folder_canvas_id(folder.name) == canvas_id
+            and folder.is_dir() and folder.resolve().parent == root.resolve()
+        )
+    except FileNotFoundError:
+        return []
+
+
 def output_asset_fallback_paths(decoded):
     text = str(decoded or "").replace("\\", "/")
     if not text.startswith("output/"):
@@ -93,7 +112,18 @@ def resolve_user_asset_path(url_path):
     except Exception as exc:
         raise ApiError(403, "forbidden") from exc
     if not target.exists() or not target.is_file():
-        if decoded.startswith("output/"):
+        parts = decoded.replace("\\", "/").split("/")
+        if len(parts) >= 3 and parts[0] == "output":
+            owner = output_folder_canvas_id(parts[1])
+            if owner:
+                matches = set()
+                for folder in canvas_output_directories(asset_root / "output", owner):
+                    candidate = folder.joinpath(*parts[2:]).resolve()
+                    if candidate.is_relative_to(folder.resolve()) and candidate.is_file():
+                        matches.add(candidate)
+                if len(matches) == 1:
+                    return matches.pop()
+                raise ApiError(404, "asset not found")
             for fallback in output_asset_fallback_paths(decoded):
                 try:
                     fallback.relative_to(asset_root)

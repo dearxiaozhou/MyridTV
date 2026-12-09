@@ -549,9 +549,8 @@ select.prompt-node-pill { -webkit-appearance:none; appearance:none; max-width:15
 .composer.batch-subject .run-btn span { display:none; }
 .composer.batch-subject .run-btn svg { width:13px; height:13px; }
 
-/* 批量执行中：按钮置灰但保持主色，图标转圈 + 主色脉冲（与节点运行钮的 is-running 语义一致） */
-/* 2026-10-28 统一：批量执行中也走「绿底 + 双层扩散波纹」（原为青绿 box-shadow 脉冲，属第三套语言，已拆）。
-   波纹用 border-radius:inherit 跟随按钮自身的 8px 圆角，不硬套圆形。 */
+/* 批量执行中：按钮置灰但保持主色，图标转圈（与节点运行钮的 is-running 语义一致） */
+/* 2026-12-08 老王要求去掉扩散动效：原来「绿底 + 双层扩散波纹」的波纹已删，只留绿底 + 图标转圈。 */
 .batch-run.is-running, .batch-run.is-running:disabled {
   opacity:1; cursor:progress; position:relative;
   border-color:var(--run-go, #12D66B) !important;
@@ -559,13 +558,6 @@ select.prompt-node-pill { -webkit-appearance:none; appearance:none; max-width:15
   box-shadow:0 4px 16px var(--run-go-glow, rgba(18,214,107,.42)) !important;
   animation:none;
 }
-.batch-run.is-running::before,
-.batch-run.is-running::after {
-  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  border:2px solid var(--run-go-wave, #7BFFC2);
-  animation:run-ripple 1.7s ease-out infinite;
-}
-.batch-run.is-running::after { animation-delay:.85s; }
 .batch-run.is-running i, .batch-run.is-running svg { animation:batch-run-spin 1s linear infinite; }
 @keyframes batch-run-spin { to { transform:rotate(360deg); } }
 /* batch-run-pulse：旧青绿 box-shadow 脉冲，已无引用（统一为 run-ripple），关键帧暂留勿删。 */
@@ -613,7 +605,6 @@ select.prompt-node-pill { -webkit-appearance:none; appearance:none; max-width:15
 .create-card[data-create-type="script"] { --create-accent:#f59e0b; --create-tint:rgba(245,158,11,.13); --create-border:rgba(245,158,11,.35); }
 .create-card[data-create-type="generator"] { --create-accent:#22c55e; --create-tint:rgba(34,197,94,.12); --create-border:rgba(34,197,94,.34); }
 .create-card[data-create-type="video"] { --create-accent:#ef4444; --create-tint:rgba(239,68,68,.12); --create-border:rgba(239,68,68,.32); }
-.create-card[data-create-type="rh"] { --create-accent:#06b6d4; --create-tint:rgba(6,182,212,.12); --create-border:rgba(6,182,212,.34); }
 .create-card[data-create-type="comfy"] { --create-accent:#a855f7; --create-tint:rgba(168,85,247,.13); --create-border:rgba(168,85,247,.34); }
 .create-card[data-create-type="ltx"],
 .create-card[data-create-type="ltxDirector"] { --create-accent:#f97316; --create-tint:rgba(249,115,22,.13); --create-border:rgba(249,115,22,.34); }
@@ -2743,6 +2734,41 @@ html.studio-theme-dark .canvas-add-toggle:hover .canvas-dock-icon {
 	height: 26px;
 	pointer-events: none;
 }
+
+/* 短剧项目画布：返回自动短剧，固定在画布右上角，样式与左上角标题胶囊一致 */
+#openShortDrama.canvas-short-drama-btn {
+	position: fixed;
+	top: 8px;
+	right: 8px;
+	z-index: 120;
+	height: 46px;
+	width: auto;
+	min-width: 0;
+	padding: 0 16px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	background-color: color-mix(in srgb, var(--panel) 92%, transparent);
+	box-shadow: 0 8px 20px var(--shadow);
+	color: var(--text);
+	font-size: 15px;
+	font-weight: 700;
+	font-family: inherit;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	pointer-events: auto;
+	transition: background .14s ease, transform .14s ease;
+}
+#openShortDrama.canvas-short-drama-btn:hover {
+	background: var(--x-hover-strong, var(--x-hover-bg));
+	transform: translateY(-1px);
+}
+#openShortDrama.canvas-short-drama-btn[hidden] {
+	display: none !important;
+}
+
 .canvas-title-divider {
 	width: 1px;
 	align-self: center;
@@ -5374,3 +5400,10 @@ body.canvas-mode-objects .node-port { display:none !important; }
    与图片节点一致），不自创配色/浮层/透明度。 */
 .image-node:not(.empty-node) .node-head { display:none !important; }   /* 2026-10-26 回退：强制显示标题栏会让内容整体下移 38px，而卡片 height / 工具条 top 都没补偿——图片压出卡片底边、工具条掉到节点顶部、底部按钮全部跑到卡片外。恢复隐藏。 */
 .image-node:not(.empty-node) .node-title { display:block !important; }
+
+/* 2026-11-21 老王：横排分组（平台 / 生成引擎 / KEY / 显存）里的选项文字要居中。
+   原来 `justify-content:flex-start`，按钮比文字宽时看着像没对齐、挤在左边。
+   选中项那个小圆点原来是 `margin-left:auto`（靠最右），居中后会顶得文字偏左，改成紧跟文字。 */
+.rh-unified-popover .rh-inline-group .direct-option { justify-content: center; }
+.rh-unified-popover .rh-inline-group .direct-option > span { text-align: center; }
+.rh-unified-popover .rh-inline-group .direct-option.active::after { margin-left: 5px; }

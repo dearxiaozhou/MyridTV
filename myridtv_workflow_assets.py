@@ -79,6 +79,34 @@ def create_workflow_record(name, workflow):
     return myridtv_libraries.read_workflow_record(file_name)
 
 
+def upsert_flat_workflow(name, workflow, config_extra=None):
+    """整份写入，不做「多管线自动拆分」。
+
+    从 ComfyUI 直接挂载工作流时用这个：一个文件里有多条流是常态（靠组开关切），
+    拆成 N 个独立工作流会让右侧只剩其中一条流，用户看不到自己画的那张图。
+    已存在的记录就地覆盖 workflow（保留画布上已配的 fields）。
+    """
+    file_name, _ = myridtv_libraries.workflow_file_candidates(name)
+    workflow_path = _G_ROOT() / "workflows" / "custom" / file_name
+    myridtv_core.write_json_file(workflow_path, workflow if isinstance(workflow, dict) else {})
+    config_path = workflow_path.with_suffix(".config.json")
+    cfg = {}
+    if config_path.exists():
+        try:
+            loaded = myridtv_core.read_json_file(config_path) or {}
+            if isinstance(loaded, dict):
+                cfg = loaded
+        except Exception:
+            cfg = {}
+    cfg.setdefault("title", myridtv_libraries.workflow_title_from_name(file_name))
+    cfg.setdefault("fields", [])
+    cfg.setdefault("mini_cards", {})
+    for key, value in (config_extra or {}).items():
+        cfg[key] = value
+    myridtv_core.write_json_file(config_path, cfg)
+    return myridtv_libraries.read_workflow_record(file_name)
+
+
 def save_workflow_config(name, config):
     file_name, workflow_path, config_path, _builtin = myridtv_libraries.find_workflow_files(name)
     if not workflow_path.exists():

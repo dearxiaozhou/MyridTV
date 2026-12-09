@@ -597,6 +597,7 @@ def canvas_summary(canvas):
         "created_at": int(safe_canvas.get("created_at") or 0),
         "updated_at": int(safe_canvas.get("updated_at") or 0),
         "deleted_at": int(safe_canvas.get("deleted_at") or 0),
+        "short_drama": isinstance(safe_canvas.get("shortDrama"), dict),
         "node_count": len(safe_canvas.get("nodes") or []),
         "asset_node_count": sum(1 for _n in (safe_canvas.get("nodes") or []) if (_n.get("images") or [])),
     }
@@ -664,6 +665,7 @@ def create_canvas_record(payload=None):
         "logs": payload.get("logs") if isinstance(payload.get("logs"), list) else [],
         "viewport": payload.get("viewport") if isinstance(payload.get("viewport"), dict) else {"x": 0, "y": 0, "scale": 1},
         "settings": payload.get("settings") if isinstance(payload.get("settings"), dict) else {},
+        **({"shortDrama": payload["shortDrama"]} if isinstance(payload.get("shortDrama"), dict) else {}),
     })
     path = canvas_file_path(canvas_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -747,12 +749,6 @@ def update_canvas_meta(canvas_id, patch=None):
     current = read_canvas_record(canvas_id, include_deleted=False)
     kind = default_canvas_kind(current)
     now_ms = int(time.time() * 1000)
-    # 重命名联动：标题变化时同步输出素材文件夹并重写画布内所有引用 url
-    new_title = patch.get("title")
-    if new_title is not None and str(new_title).strip() != str(current.get("title") or "").strip():
-        info = myridtv_media_localize.rename_canvas_output_folder(current.get("title"), new_title, canvas_id)
-        if info:
-            current = myridtv_media_localize.rewrite_output_urls(current, info["old_folder"], info["new_folder"])
     if "pinned" in patch:
         pinned = bool(patch.get("pinned"))
     else:

@@ -28,6 +28,7 @@ from pathlib import Path
 
 import base64
 
+import myridtv_asset_resolver
 import myridtv_http
 import myridtv_env
 import myridtv_video_codec
@@ -434,27 +435,16 @@ def handle_comfy_upload(raw_body, content_type):
 
 
 def canvas_output_folder_name(canvas_title="", canvas_id=""):
-    """输出素材文件夹名（以画布 ID 为准做唯一锚定，标题仅作可读前缀）。
-
-    返回 ``<清洗后的标题>__<canvas_id>``：标题保留可读、改名仍同步移动；
-    ID 后缀保证全局唯一 —— 两个同名画布不再共用同一目录，purge 可精准定位、
-
-    不再需要共享判定。无标题时退回纯 ID 形态 ``c-<id>``（或 ``canvas_default``），
-
-    避免与任何标题撞名。
-    """
+    """Reuse existing canvas storage by ID; new storage has a title-independent name."""
     cid = str(canvas_id or "").strip()
-    raw = str(canvas_title or "").strip()
-    if not raw:
-        return f"c-{cid}" if cid else "canvas_default"
-    safe = re.sub(r'[\\/:*?"<>|]', '_', raw).strip().strip('.')
-    if not safe:
-        return f"c-{cid}" if cid else "canvas_default"
-    safe = safe[:80]
     if cid:
-        return f"{safe}__{cid}"
-    # 缺 id（极少数历史场景）退回纯标题，保持向后兼容
-    return safe
+        stable = f"c-{cid}"
+        folders = myridtv_asset_resolver.canvas_output_directories(asset_output_dir(), cid)
+        names = [folder.name for folder in folders]
+        return stable if not names or stable in names else names[0]
+    raw = str(canvas_title or "").strip()
+    safe = re.sub(r'[\\/:*?"<>|]', '_', raw).strip().strip('.')
+    return safe[:80] or "canvas_default"
 
 
 _RECENT_REMOTE_SAVES = {}
@@ -578,68 +568,6 @@ def canvas_output_folder_from_url(url):
     if not parts or parts[0] in {"images", "videos", "history"}:
         return ""
     return canvas_output_folder_name(parts[0], "")
-
-
-def rename_canvas_output_folder(old_title, new_title, canvas_id=""):
-    """重命名画布时同步其输出素材文件夹（输出文件夹按画布标题命名）。
-
-    返回 None 表示标题未变 / 无需变更；否则返回
-    {"old_folder","new_folder","moved","note"}。
-    冲突保护：若目标文件夹已存在（通常是另一同名画布在共享输出目录），
-    不移动目录以免覆盖其素材，仅记 note；url 改写仍会把引用指向该共享目录。
-    """
-    old_folder = canvas_output_folder_name(old_title, canvas_id)
-    new_folder = canvas_output_folder_name(new_title, canvas_id)
-    if old_folder == new_folder:
-        return None
-    output_root = asset_output_dir()
-    src = output_root / old_folder
-    dst = output_root / new_folder
-    moved = False
-    note = ""
-    if src.exists() and src.is_dir():
-        if dst.exists():
-            note = "target-exists-shared"
-        else:
-            try:
-                src.rename(dst)
-                moved = True
-            except Exception as exc:  # pragma: no cover - 文件系统异常
-                note = "rename-failed:%s" % exc
-    return {"old_folder": old_folder, "new_folder": new_folder, "moved": moved, "note": note}
-
-
-def rewrite_output_urls(obj, old_folder, new_folder):
-    """递归改写 obj（画布 dict/list）里所有 /assets/output/<old_folder>/ 形态的 url 为 new_folder。
-
-    同时匹配 quoted 与未 quoted 两种形态（url 实际是 quoted，未 quoted 仅作兜底），
-    以便重命名画布后，画布内所有节点/产物/封面引用都指向新文件夹。
-    """
-    if not old_folder or not new_folder or old_folder == new_folder:
-        return obj
-    old_q = urllib.parse.quote(old_folder, safe="")
-    new_q = urllib.parse.quote(new_folder, safe="")
-    if not old_q:
-        return obj
-    old_raw = urllib.parse.quote(old_folder, safe="/")  # 兜底：极少出现
-    prefix_q = "/assets/output/" + old_q
-    prefix_raw = "/assets/output/" + old_raw
-    new_prefix = "/assets/output/" + new_q
-
-    def walk(o):
-        if isinstance(o, str):
-            s = o
-            if prefix_q in s:
-                s = s.replace(prefix_q, new_prefix)
-            if prefix_raw in s and prefix_raw != prefix_q:
-                s = s.replace(prefix_raw, new_prefix)
-            return s
-        if isinstance(o, dict):
-            return {k: walk(v) for k, v in o.items()}
-        if isinstance(o, list):
-            return [walk(v) for v in o]
-        return o
-    return walk(obj)
 
 
 def move_output_asset_to_history(payload):

@@ -43,6 +43,10 @@ def _rh_forced_tls_context(url=""):
         rh_host = "runninghub.ai"
     if not host or (host != rh_host and not host.endswith(".runninghub.ai") and "runninghub" not in host):
         return None
+    return _verified_tls12_context()
+
+
+def _verified_tls12_context():
     key = (sys.version_info[:2], ssl.OPENSSL_VERSION)
     ctx = _RH_TLS_CTX_CACHE.get(key)
     if ctx is not None:
@@ -130,7 +134,11 @@ def request_json(url, method="GET", payload=None, headers=None, timeout=120):
         req.add_header("Content-Type", "application/json")
     for key, value in (headers or {}).items():
         req.add_header(key, value)
-    ssl_ctx = _rh_forced_tls_context(url)
+    host = urllib.parse.urlsplit(url).hostname
+    # SenseNova's authenticated gateway returns BAD_RECORD_MAC with TLS 1.3
+    # on the Windows backend. Keep this compatibility setting host-scoped.
+    ssl_ctx = (_verified_tls12_context() if host == "token.sensenova.cn"
+               else _rh_forced_tls_context(url))
     try:
         with _rh_urlopen(url, req, timeout, ssl_ctx) as resp:
             raw = resp.read().decode("utf-8", "replace")

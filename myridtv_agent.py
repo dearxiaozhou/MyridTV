@@ -285,7 +285,10 @@ def canvas_agent_augmented_system_prompt(payload):
     for item in payload.get("messages") or payload.get("history") or []:
         if isinstance(item, dict) and str(item.get("role") or "") == "user":
             user_text += " " + str(item.get("content") or item.get("text") or "")
-    for name in _match_invoked_skill_names(user_text):
+    # 流程内已绑定技能时，跳过关键词自动匹配，避免旧的同名重叠技能一起注入抢路由
+    has_bound_step_skills = any(str(n or "").strip() for n in (payload.get("task_skills") or []))
+    auto_names = [] if has_bound_step_skills else _match_invoked_skill_names(user_text)
+    for name in auto_names:
         if name in invoked_names:
             continue
         skill = read_canvas_agent_skill(name)
@@ -293,10 +296,32 @@ def canvas_agent_augmented_system_prompt(payload):
         if content:
             invoked.append((skill.get("name") or name, content[:_CFG_SKILL_MAX]))
             invoked_names.add(name)
+    # 3) 流程绑定技能：当前任务步骤决定加载哪个技能，优先于关键词自动匹配
+    bound_step = str(payload.get("task_step") or "").strip()
+    bound_label = str(payload.get("task_step_label") or "").strip()
+    for bound_name in payload.get("task_skills") or []:
+        bound_name = str(bound_name or "").strip()
+        if not bound_name or bound_name in invoked_names:
+            continue
+        try:
+            skill = read_canvas_agent_skill(bound_name)
+        except Exception:
+            continue
+        content = str(skill.get("content") or "").strip()
+        if content:
+            invoked.append((skill.get("name") or bound_name, content[:_CFG_SKILL_MAX]))
+            invoked_names.add(bound_name)
     if invoked:
-        skill_sections = [
+        skill_sections = []
+        if bound_step:
+            skill_sections.append(
+                "当前处于画布生产流程的「{}」步骤（{}）。本轮只做这一步该做的事，"
+                "按下面绑定的技能执行；不要提前跳到后续步骤，也不要重复已完成步骤的产出。".format(
+                    bound_label or bound_step, bound_step)
+            )
+        skill_sections.append(
             "请根据本轮用户需求，使用以下技能作为工作方法。按你的判断一步步执行，不要把这些技能的调用过程展示给用户（你在执行过程中调用了技能，但用户无需看到触发细节）。"
-        ]
+        )
         for name, content in invoked:
             skill_sections.append(f"### 技能：{name}\n{content}")
         parts.append("## MyridTV Agent 调用技能\n" + "\n\n".join(skill_sections))

@@ -15,6 +15,12 @@ import wave
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import myridtv_provider_audio as audio
 import myridtv_provider as provider
+import myridtv_media_localize as _ml
+
+# 离线单测：本地化模块未走生产 configure()，_ASSETS_DIR 默认 None 会让
+# canvas_output_folder_name() 路径拼接炸。给个临时目录桩，避免依赖本机配置。
+if getattr(_ml, "_ASSETS_DIR", None) is None:
+    _ml._ASSETS_DIR = Path(tempfile.gettempdir()) / "myridtv_audio_test_assets"
 
 
 def wav_bytes():

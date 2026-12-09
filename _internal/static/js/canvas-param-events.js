@@ -119,6 +119,34 @@
         pill.onclick = function (event) { togglePopover(pill, event); };
     }
 
+    // 组开关：整组旁路/恢复。写回同一份 comfyModes，提交时随节点开关一起生效。
+    function handleComfyGroupToggle(button, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        var current = settings();
+        var workflowName = deps.resolveComfyWorkflowName(current.comfyWorkflow || '');
+        if (!workflowName) return;
+        var ids = String(button.dataset.comfyGroupNodes || '').split(',').filter(Boolean);
+        if (!ids.length) return;
+        current.comfyModes = current.comfyModes || {};
+        var bucket = current.comfyModes[workflowName] || {};
+        var turningOff = button.classList.contains('on');   // 当前是「开」→ 本次整组关
+        ids.forEach(function (id) {
+            bucket[id] = turningOff ? 'bypass' : 'run';
+        });
+        if (Object.keys(bucket).length) current.comfyModes[workflowName] = bucket;
+        else delete current.comfyModes[workflowName];
+        button.textContent = turningOff ? (deps.tr('smart.comfyOff') || '关') : (deps.tr('smart.comfyOn') || '开');
+        button.classList.toggle('on', !turningOff);
+        var row = button.closest('.cfm-row');
+        if (row) row.classList.toggle('cfm-row-off', turningOff);
+        deps.syncComfyModesChrome(workflowName);
+        var cache = deps.getComfyWorkflowCache() || {};
+        deps.syncComfyDetailsAndParams(cache[workflowName]);
+        deps.persistActiveSmartSettings();
+        deps.scheduleSave();
+        bindDynamicParams();
+    }
+
     function handleComfyNodeModeToggle(button, event) {
         if (event) { event.preventDefault(); event.stopPropagation(); }
         var current = settings();
@@ -130,8 +158,9 @@
         var bucket = current.comfyModes[workflowName];
         var wasOff = bucket[nodeId] === 'bypass' || bucket[nodeId] === 'mute';
         if (wasOff) {
-            delete bucket[nodeId];
-            if (!Object.keys(bucket).length) delete current.comfyModes[workflowName];
+            // 显式写 run：导入的工作流可能带 default_modes（多流文件里没在跑的那几条流），
+            // 只删条目会被后端的默认值重新铺成 bypass。
+            bucket[nodeId] = 'run';
         } else bucket[nodeId] = 'bypass';
         var nowOff = !wasOff;
         button.textContent = nowOff ? (deps.tr('smart.comfyOff') || '关') : (deps.tr('smart.comfyOn') || '开');
@@ -184,8 +213,9 @@
             container.addEventListener('click', function (event) {
                 if (event.defaultPrevented) return;
                 var button = event.target && event.target.closest && event.target.closest('[data-comfy-node-mode]');
-                if (!button || !container.contains(button)) return;
-                handleComfyNodeModeToggle(button, event);
+                if (button && container.contains(button)) { handleComfyNodeModeToggle(button, event); return; }
+                var groupBtn = event.target && event.target.closest && event.target.closest('[data-comfy-group-nodes]');
+                if (groupBtn && container.contains(groupBtn)) { handleComfyGroupToggle(groupBtn, event); return; }
             });
         }
         container.querySelectorAll('.smart-control > .smart-pill').forEach(function (pill) {

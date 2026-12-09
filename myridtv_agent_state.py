@@ -14,6 +14,7 @@ import json
 import re
 import time
 import uuid
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -108,6 +109,17 @@ def _agent_http(method, path, payload=None, timeout=30):
         with opener.open(req, timeout=timeout) as r:
             raw = r.read().decode("utf-8", errors="replace")
             return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as exc:
+        if path == "/api/canvas-llm":
+            try:
+                detail = str(json.loads(exc.read(16384)).get("detail") or "")
+            except (ValueError, OSError, AttributeError):
+                detail = ""
+            if "inappropriate input/output rejected for security reasons" in detail.lower():
+                return {"ok": False, "error": "剧本模型拒绝处理当前内容（服务商内容审核）。同一请求继续重试不会解决，请调整相关场次后重新提取分镜。"}
+            if exc.code == 429 or re.search(r"HTTP 429|tpm/rpm limit", detail, re.I):
+                return {"ok": False, "error": "HTTP 429：剧本模型达到请求或处理量限制"}
+        return {"ok": False, "error": str(exc)}
     except Exception as exc:
         return {"ok": False, "error": "{}".format(exc)}
 

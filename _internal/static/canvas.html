@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-studio-scale="off">
 <head>
-    <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
+    <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/static/images/myrid-icon.png" type="image/png">
@@ -29,12 +29,12 @@
     </script>
     <script src="/static/vendor/js/tailwindcss-cdn.js?v=2026.06.21"></script>
     <script src="/static/vendor/js/lucide.js?v=2026.06.21"></script>
-    <script src="/static/js/theme.js?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8"></script>
-    <script src="/static/js/i18n.js?v=2026.10.25.btn-theme8"></script>
-<link rel="stylesheet" href="/static/css/canvas.css?cb=card-overlap-fix-v0201&v=2026.10.25.btn-theme8">
-<link rel="stylesheet" href="/static/css/canvas-prism.css?cb=card-overlap-fix-v0201&v=2026.10.25.btn-theme8">
+    <script src="/static/js/theme.js?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8"></script>
+    <script src="/static/js/i18n.js?v=2026.12.08.tela-crf8"></script>
+<link rel="stylesheet" href="/static/css/canvas.css?cb=card-overlap-fix-v0201&v=2026.12.08.tela-crf8">
+<link rel="stylesheet" href="/static/css/canvas-prism.css?cb=card-overlap-fix-v0201&v=2026.12.08.tela-crf8">
 <link rel="stylesheet" href="/static/css/canvas-prism-light.css?v=2026.09.16.skill3col1">
-<link rel="stylesheet" href="/static/css/theme.css?cb=interaction-audit-v0105c&v=2026.10.25.btn-theme8">
+<link rel="stylesheet" href="/static/css/theme.css?cb=interaction-audit-v0105c&v=2026.12.08.tela-crf8">
 <style id="canvas-square-outer-frame">
 html,
 body,
@@ -263,6 +263,66 @@ body.prism-canvas-page .smart-create-btn:hover:not(:disabled),
               linear-gradient(#7a7a7a, #7a7a7a) border-box !important;
 }
 
+/* ===== 2026-11-25: 「短剧自动化」入口（模式切换，非新建动作） ===== */
+.drama-enter-btn{
+  position:relative; display:inline-flex; align-items:center; gap:9px;
+  height:40px; padding:0 15px 0 7px; border-radius:12px; cursor:pointer;
+  border:1.5px solid transparent; overflow:hidden; isolation:isolate;
+  background: linear-gradient(#0a0c14, #0a0c14) padding-box,
+              linear-gradient(120deg, #a78bfa, #22d3ee 48%, #8b5cf6) border-box !important;
+  transition: transform .18s ease, box-shadow .25s ease;
+  animation: deb-glow 3.6s ease-in-out infinite;
+}
+@keyframes deb-glow{
+  0%,100%{ box-shadow:0 0 0 1px rgba(167,139,250,.18), 0 8px 26px -8px rgba(139,92,246,.85), 0 0 20px -6px rgba(139,92,246,.55); }
+  50%    { box-shadow:0 0 0 1px rgba(34,211,238,.30), 0 8px 30px -6px rgba(34,211,238,.60), 0 0 24px -4px rgba(34,211,238,.45); }
+}
+.drama-enter-btn::before{
+  content:''; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(130% 150% at 0% 50%, rgba(139,92,246,.38), transparent 62%),
+    radial-gradient(130% 150% at 100% 50%, rgba(34,211,238,.30), transparent 62%);
+}
+.drama-enter-btn::after{
+  content:''; position:absolute; top:-20%; left:-60%; width:45%; height:140%;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,.30), transparent);
+  transform:skewX(-20deg); pointer-events:none;
+}
+.drama-enter-btn:hover{ transform:translateY(-1px); animation-play-state:paused;
+  box-shadow:0 10px 36px -6px rgba(139,92,246,.95), 0 0 26px -4px rgba(34,211,238,.55); }
+.drama-enter-btn:hover::after{ animation:deb-sweep .7s ease; }
+@keyframes deb-sweep{ from{ left:-60%; } to{ left:130%; } }
+.drama-enter-btn .deb-ico{
+  position:relative; z-index:1; width:27px; height:27px; flex:none; border-radius:8px;
+  display:grid; place-items:center; color:#fff;
+  background:linear-gradient(135deg, #8b5cf6, #22d3ee);
+  box-shadow:0 2px 12px rgba(34,211,238,.55), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.drama-enter-btn .deb-ico svg{ width:15px; height:15px; }
+.drama-enter-btn .deb-txt{
+  position:relative; z-index:1; white-space:nowrap;
+  font-size:13px; font-weight:700; letter-spacing:.5px;
+  background:linear-gradient(92deg, #ffffff, #e7dfff 42%, #7fe6ff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.drama-enter-btn .deb-dot{
+  position:relative; z-index:1; width:5px; height:5px; flex:none; border-radius:50%;
+  background:#22d3ee; box-shadow:0 0 0 3px rgba(34,211,238,.18);
+  animation:deb-pulse 2s ease-in-out infinite;
+}
+@keyframes deb-pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+html.theme-light .drama-enter-btn,
+.theme-light .drama-enter-btn{
+  background: linear-gradient(#ffffff, #f7f5ff) padding-box,
+              linear-gradient(120deg, #7c3aed, #0891b2 52%, #a78bfa) border-box !important;
+  box-shadow:0 6px 18px -8px rgba(109,40,217,.45), 0 0 0 1px rgba(124,58,237,.06);
+}
+html.theme-light .drama-enter-btn .deb-txt,
+.theme-light .drama-enter-btn .deb-txt{
+  background:linear-gradient(90deg, #4c1d95, #6d28d9 55%, #0e7490);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+
 
 
 
@@ -384,7 +444,7 @@ body.theme-dark .run-btn.is-running:hover:not(:disabled),
 </style>
 <link rel="stylesheet" href="/static/css/light-theme-trial.css?v=interaction-audit-v0105c">
 <link rel="stylesheet" href="/static/css/home-bg.css?v=2026.10.17.homebg5">
-<link rel="stylesheet" href="/static/css/canvas-interaction-style.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
+<link rel="stylesheet" href="/static/css/canvas-interaction-style.css?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8">
 </head>
 <body>
     <div id="shell" class="shell no-canvas">
@@ -412,6 +472,7 @@ body.theme-dark .run-btn.is-running:hover:not(:disabled),
                     </div>
 <div class="gate-head-actions">
 <button id="gateCreateSmartBtn" class="smart-create-btn" type="button"><i data-lucide="sparkles" class="w-4 h-4"></i><span data-i18n="canvas.newSmartCanvas">新建智能画布</span></button>
+<button id="gateCreateDramaBtn" class="drama-enter-btn" type="button" title="进入短剧自动化创作"><span class="deb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M7 6L5 10.5M12 6l-2 4.5M17 6l-2 4.5"/></svg></span><span class="deb-txt">短剧自动化</span><span class="deb-dot"></span></button>
 <button id="gateImportBtn" class="gate-icon-btn" type="button" title="导入画布（.json）" aria-label="导入画布" data-i18n-title="canvas.importCanvas">
 <i data-lucide="upload" class="w-4 h-4"></i>
 </button>
@@ -482,8 +543,8 @@ body.theme-dark .run-btn.is-running:hover:not(:disabled),
 <script src="/static/js/canvas-generation-result-model.js?v=sync-v01011"></script>
 <script src="/static/js/canvas-merge-sync.js?v=sync-v01011"></script>
 <script>CanvasMergeSync.configure({smartPendingTasks:()=>[]});</script>
-<script src="/static/js/canvas.js?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8"></script>
-<script src="/static/js/canvas-prism.js?cb=backend-info-v0116&v=2026.10.25.btn-theme8"></script>
+<script src="/static/js/canvas.js?cb=short-drama-v02316-timer1&v=2026.12.08.tela-crf8"></script>
+<script src="/static/js/canvas-prism.js?cb=backend-info-v0116&v=2026.12.08.tela-crf8"></script>
 <script src="/static/js/home-bg.js?v=2026.10.18.homebg16"></script>
 </body>
 </html>

@@ -95,26 +95,10 @@ def providers_file_path():
 
 
 def api_provider_default_image_models():
-    return {
-        "volcengine": {
-            "image_models": [
-                "doubao-seedream-3-0-t2i-250415",
-                "doubao-seedream-4-0-250828",
-                "doubao-seedream-4-5-251128",
-                "doubao-seedream-5-0-260128",
-            ],
-            "video_models": [
-                "doubao-seedance-1-0-lite-i2v-250428",
-                "doubao-seedance-1-0-lite-t2v-250428",
-                "doubao-seedance-1-0-pro-250528",
-                "doubao-seedance-1-0-pro-fast-251015",
-                "doubao-seedance-1-5-pro-251215",
-                "doubao-seedance-2-0-260128",
-                "doubao-seedance-2-0-fast-260128",
-                "doubao-seedance-2-0-mini-260615",
-            ],
-        },
-    }
+    # 2026-12-09 老王：不再内置默认模型清单。
+    # 原逻辑在用户模型列表为空时自动补回 volcengine 的 4 个生图 + 8 个视频模型，
+    # 造成「没拉取却一直存在、删空又复活」。改为空：没有就没有，需用户主动拉取/添加。
+    return {}
 
 
 def ensure_api_provider_models(providers):

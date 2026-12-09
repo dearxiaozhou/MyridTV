@@ -137,8 +137,9 @@ function renderComfyNodeModesControl(wf){
     const workflow = wf?.workflow;
     if(!workflowName || !workflow || !Object.keys(workflow).length) return '';
     const exposedNodes = [...new Set((wf?.config?.fields || []).map(f => String(f?.node || '')).filter(Boolean))];
-    if(!exposedNodes.length) return '';
+    const groups = Array.isArray(wf?.config?.groups) ? wf.config.groups : [];
     const modes = deps.comfyModesForWorkflow(workflowName);
+    if(!exposedNodes.length && !groups.length) return '';
     const fieldNames = {};
     (wf?.config?.fields || []).forEach(f => {
         const nid = String(f?.node || '');
@@ -154,11 +155,29 @@ function renderComfyNodeModesControl(wf){
             <button type="button" class="cfm-toggle ${off ? '' : 'on'}" data-comfy-node-mode="${deps.escapeHtml(id)}" title="${deps.escapeHtml(off ? (deps.tr('smart.comfyNodeOff') || '关 = 跳过，点击恢复执行') : (deps.tr('smart.comfyNodeOn') || '开 = 使用，点击跳过该节点'))}">${off ? (deps.tr('smart.comfyOff') || '关') : (deps.tr('smart.comfyOn') || '开')}</button>
         </div>`;
     }).join('');
+    // 组开关：按 ComfyUI 里画的组，整组开/关（等同在 ComfyUI 里对组按 Ctrl+B）
+    const groupRows = groups.map(g => {
+        const ids = (g.nodes || []).map(String).filter(Boolean);
+        if(!ids.length) return '';
+        const offCount = ids.filter(id => modes[id] === 'bypass' || modes[id] === 'mute').length;
+        const off = offCount * 2 > ids.length;
+        const label = String(g.name || '').slice(0, 40);
+        return `<div class="cfm-row ${off ? 'cfm-row-off' : ''}">
+            <span class="cfm-name" title="${deps.escapeHtml(label)}">${deps.escapeHtml(label)} <em class="cfm-count">${ids.length}</em></span>
+            <button type="button" class="cfm-toggle ${off ? '' : 'on'}" data-comfy-group-nodes="${deps.escapeHtml(ids.join(','))}" title="${deps.escapeHtml(off ? '整组关闭中，点击恢复执行' : '整组执行中，点击整组跳过')}">${off ? (deps.tr('smart.comfyOff') || '关') : (deps.tr('smart.comfyOn') || '开')}</button>
+        </div>`;
+    }).join('');
+    const wfTitle = deps.escapeHtml((deps.getWorkflows().find(w => w.name === workflowName)?.title || workflowName.replace(/\.json$/,'')).slice(0, 24));
+    const nodeBlock = rows
+        ? `<div class="smart-popover-title">${deps.escapeHtml(deps.tr('smart.comfyExposedNodes') || '已暴露节点')} · ${wfTitle}</div><div class="cfm-list">${rows}</div>`
+        : '';
+    const groupBlock = groupRows
+        ? `<div class="smart-popover-title">组开关 · ${wfTitle}</div><div class="cfm-list">${groupRows}</div>`
+        : '';
     return `<div class="smart-control comfy-nodes-control">
         <button class="smart-pill" type="button"><i data-lucide="toggle-left"></i><span class="sub">${deps.escapeHtml(deps.tr('smart.nodesPill') || '节点开关')}</span></button>
         <div class="smart-popover compact-popover comfy-nodes-popover">
-            <div class="smart-popover-title">${deps.escapeHtml(deps.tr('smart.comfyExposedNodes') || '已暴露节点')} · ${deps.escapeHtml((deps.getWorkflows().find(w => w.name === workflowName)?.title || workflowName.replace(/\.json$/,'')).slice(0, 24))}</div>
-            <div class="cfm-list">${rows}</div>
+            ${nodeBlock}${groupBlock}
             <div class="cfm-hint">${deps.escapeHtml(deps.tr('smart.comfyToggleHint') || '开 = 使用 · 关 = 跳过（Ctrl+B 旁路，下游自动接上游）')}</div>
         </div>
     </div>`;

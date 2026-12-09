@@ -3217,3 +3217,90 @@ html body.api-layout-horizontal .page-head .title {
 
 /* 2026-11-16 老王：所有框线内边距统一 20px，标题距边框 20px，不再贴着边 */
 html body.api-layout-horizontal .block { padding: 20px !important; }
+
+/* 2026-11-21 老王：协议选择要自己的边框，且跟旁边「验证地址/验证协议」按钮同一套中性样式。
+   之前它套在 .field-frame 里，焦点一进 select 就被 `field-frame:focus-within` 染成紫/青描边，
+   看着像「已选中的按钮」；这里固定成中性边框 + 同款底色，焦点/悬停都不再变色。 */
+.protocol-selector-wrap,
+body.studio-theme-dark .protocol-selector-wrap,
+html.studio-theme-dark body .protocol-selector-wrap,
+html body .protocol-selector-wrap {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 5px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    background: var(--x-soft) !important;
+    box-shadow: none !important;
+}
+/* 2026-11-25 老王：自定义供应商统一 OpenAI 兼容协议，协议下拉整体收起，
+   用这枚只读标签代替；视觉与旁边「验证地址 / 验证协议」按钮同一套。 */
+.protocol-selector-wrap[hidden] { display: none !important; }
+.protocol-readonly {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--x-soft);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+}
+/* 内部 select 的 34px 是 JS 内联设的，会把外框撑到 46；压到 30 让整框正好 34（和按钮同高） */
+.protocol-selector-wrap .shared-native-select,
+html body .protocol-selector-wrap .shared-native-select {
+    height: 30px !important;
+}
+/* 单层：悬停/展开时整块变浅一档（跟旁边 .action-btn 一样），内部触发器保持透明 */
+.protocol-selector-wrap:hover,
+.protocol-selector-wrap:has([aria-expanded="true"]),
+html body .protocol-selector-wrap:hover,
+html body .protocol-selector-wrap:has([aria-expanded="true"]),
+body.studio-theme-dark .protocol-selector-wrap:hover,
+body.studio-theme-dark .protocol-selector-wrap:has([aria-expanded="true"]) {
+    border-color: var(--line-strong) !important;
+    background: var(--x-hover-strong, var(--x-hover-bg)) !important;
+    box-shadow: none !important;
+}
+.protocol-selector-wrap:focus-within {
+    border-color: var(--line) !important;
+    box-shadow: none !important;
+}
+.protocol-selector-wrap .shared-native-select,
+.protocol-selector-wrap .shared-native-select-trigger,
+body.studio-theme-dark .protocol-selector-wrap .shared-native-select-trigger {
+    height: 100% !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.protocol-selector-wrap .shared-native-select-trigger:hover:not(:disabled),
+.protocol-selector-wrap .shared-native-select-trigger[aria-expanded="true"]:not(:disabled) {
+    background: var(--x-hover-bg) !important;
+    border-radius: 6px !important;
+}
+
+/* 2026-11-21 老王：模型选择器里「模型名」被挤出视野，只剩分类下拉 —— 看着像所有模型都变成了「音频」。
+   原因：行内分类 select 被 shared-native-select 接管后，外层 .shared-native-select 带
+   `width:100% + flex:1 1 auto`，在 flex 行里把空间全吃了，.picker-model-name 被压成 0 宽。
+   这里给包装层钉死宽度，把剩余空间还给模型名。 */
+.picker-row .shared-native-select {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 96px !important;
+    max-width: 132px !important;
+}
+.picker-row .picker-model-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.picker-row .model-protocol-select,
+.picker-row .shared-native-select-trigger {
+    min-width: 0;
+}

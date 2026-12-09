@@ -34,8 +34,11 @@ class AgentTaskBackendRuntimeTest(unittest.TestCase):
         import myridtv_agent_state as _st
         self.old_st_get_canvas = _st._agent_get_canvas
         self.old_st_http = _st._agent_http
+        self.old_st_models = getattr(_st, "_agent_configured_image_models", None)
         _st._agent_get_canvas = fake_get_canvas
         _st._agent_http = fake_http
+        # 产品已清空默认生图清单；桩一个假模型让"物化节点"分支能建成，避免误判回归。
+        _st._agent_configured_image_models = lambda provider_id: ["fake/text-to-image"]
         beh.resolve_chat_target = lambda payload: ("fake", "fake-model", "http://fake.local/v1", "key")
         beh.payload_prefers_codex_local = lambda payload: False
 
@@ -43,6 +46,8 @@ class AgentTaskBackendRuntimeTest(unittest.TestCase):
         import myridtv_agent_state as _st
         _st._agent_get_canvas = self.old_st_get_canvas
         _st._agent_http = self.old_st_http
+        if self.old_st_models is not None:
+            _st._agent_configured_image_models = self.old_st_models
         beh.request_chat_json_with_retry = self.old_request
         beh._agent_get_canvas = self.old_get_canvas
         beh._agent_http = self.old_http

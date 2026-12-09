@@ -1,4 +1,5 @@
 (function(){
+    const useNativeSelects = document.currentScript?.hasAttribute('data-native-selects');
     const KEY = 'studio_theme';
     const LEGACY_KEY = 'canvas_theme';
     const THEME_ID_KEY = 'studio_theme_id';
@@ -270,7 +271,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         // Load the common select adapter for every themed page, once.
-        if(!window.StudioSelectMenu && !document.querySelector('script[src*="shared-native-select-menu.js"]')){
+        if(!useNativeSelects && !window.StudioSelectMenu && !document.querySelector('script[src*="shared-native-select-menu.js"]')){
             const script = document.createElement('script');
             script.src = '/static/js/shared-native-select-menu.js?cb=card-hover-seven-v01317';
             document.head.appendChild(script);

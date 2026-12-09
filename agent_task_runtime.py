@@ -208,6 +208,32 @@ def step_contract(workflow_type, step_id):
     return dict(workflow_steps(workflow_type)[0])
 
 
+# 步骤 → 技能绑定（画布 Agent 执行到某一步时自动加载对应技能）。
+# 只给真正需要方法论的步骤绑；纯画布操作、调用模型的步骤留空，避免无关技能污染上下文。
+STEP_SKILLS = {
+    "analyze_script": ["script-forge"],
+    "determine_visual_direction": ["asset-forge"],
+    "extract_assets": ["asset-forge"],
+    "generate_asset_prompts": ["asset-forge"],
+    "materialize_asset_nodes": [],
+    "generate_assets": [],
+    "review_assets": ["asset-forge"],
+    "generate_storyboard": ["scene-forge"],
+    "generate_shot_prompts": ["scene-forge", "fight-forge"],
+    "materialize_video_nodes": [],
+    "generate_video": [],
+    "qa": ["scene-forge"],
+    "respond": [],
+}
+
+
+def step_skills(task):
+    """当前步骤应加载的技能名列表；未知步骤返回空列表。"""
+    if not isinstance(task, dict):
+        return []
+    return list(STEP_SKILLS.get(str(task.get("current_step_id") or ""), []))
+
+
 # 步骤 → CanvasMutationManager 阶段（阶段守卫用）。
 # 只有这三步属于「发现/提取/提示词生成」阶段，它们本就禁止建节点（见各步 forbidden_tools）；
 # 映射后底层硬守卫 validate_asset_node 也能拦住绕过工具白名单的写入。

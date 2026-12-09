@@ -73,6 +73,12 @@ def _agent_task_for_payload(payload):
     with TASKS_LOCK:
         task = agent_runtime.ensure_task(TASKS, conversation_id, canvas_id, user_text, task_id)
         myridtv_task_state.persist_tasks_locked()
+    if isinstance(payload, dict):
+        step_id = str(task.get("current_step_id") or "")
+        contract = agent_runtime.step_contract(task.get("workflow_type") or "lightweight", step_id) or {}
+        payload["task_step"] = step_id
+        payload["task_step_label"] = str(contract.get("label") or "")
+        payload["task_skills"] = agent_runtime.step_skills(task)
     _agent_task_log("AgentTask", "task={} workflow={} step={} status={}".format(
         task.get("task_id"), task.get("workflow_type"), task.get("current_step_id"), task.get("status")))
     return task

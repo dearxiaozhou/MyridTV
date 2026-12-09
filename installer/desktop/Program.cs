@@ -485,6 +485,13 @@ internal sealed class MainWindow : Form
             if (msg.StartsWith("assets|", StringComparison.Ordinal))
             {
                 _ = PickAssetsDirAsync();
+                return;
+            }
+            // ComfyUI 设置页「选择文件夹」：同一条转发链路，只是对话框文案不同
+            if (msg.StartsWith("comfy|", StringComparison.Ordinal))
+            {
+                _ = PickComfyDirAsync();
+                return;
             }
         };
 
@@ -872,6 +879,34 @@ internal sealed class MainWindow : Form
         }
         if (string.IsNullOrWhiteSpace(picked)) return;
         var js = "window.__onShellPickedDir && window.__onShellPickedDir(" + JsonSerializer.Serialize(picked) + ")";
+        try { await webView.CoreWebView2.ExecuteScriptAsync(js); } catch { }
+    }
+
+    /// <summary>
+    /// ComfyUI 设置页「选择文件夹」：原生文件夹选择框（2026-11-20 老王：自动查找之外要能手动指一次）。
+    /// 和资产目录走同一条转发链路，只是对话框文案与回调函数名不同。
+    /// </summary>
+    private async Task PickComfyDirAsync()
+    {
+        string picked;
+        try
+        {
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "选择 ComfyUI 安装目录（含 main.py 或 user 文件夹的那一层）",
+                ShowNewFolderButton = false,
+                UseDescriptionForTitle = true
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            picked = dialog.SelectedPath;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "打开文件夹选择框失败：" + ex.Message, "ComfyUI 安装目录", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(picked)) return;
+        var js = "window.__onComfyDirPicked && window.__onComfyDirPicked(" + JsonSerializer.Serialize(picked) + ")";
         try { await webView.CoreWebView2.ExecuteScriptAsync(js); } catch { }
     }
 

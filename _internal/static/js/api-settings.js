@@ -2776,15 +2776,27 @@ document.body.classList.remove('show-runninghub', 'show-volcengine', 'show-volce
     baseInput.placeholder = EXAMPLE_BASE_URL;
     baseInput.value = item.base_url || '';
     if(protocolInput){
-        protocolInput.value = isRunningHubProvider(item) ? 'runninghub' : item.id === 'volcengine' ? 'volcengine' : item.id === 'jimeng' ? 'jimeng' : (item.protocol || 'openai');
-        // 原生平台协议锁定：RunningHub 已解锁可切换（2026-09-10 用户要求全可修改）
-        const fixedNative = item.id === 'volcengine' || item.id === 'jimeng';
-        protocolInput.disabled = fixedNative;
-        protocolInput.title = fixedNative ? '原生平台协议固定，不可切换' : '';
+        // 2026-11-25 老王：自定义供应商统一走 OpenAI 兼容协议，界面上不再提供协议选择；
+        // 方舟/RunningHub/即梦是内置平台，协议由平台自身固定，只读展示。
+        const isRh = isRunningHubProvider(item);
+        const isVolc = item.id === 'volcengine';
+        const isJm = item.id === 'jimeng';
+        const plainProvider = !isRh && !isVolc && !isJm;
+        protocolInput.value = isRh ? 'runninghub' : isVolc ? 'volcengine' : isJm ? 'jimeng' : 'openai';
+        if(plainProvider) item.protocol = 'openai';
+        protocolInput.disabled = true;
+        protocolInput.title = plainProvider ? '自定义供应商统一 OpenAI 兼容协议' : '内置平台协议固定，不可切换';
         const protoWrap = protocolInput.closest('.protocol-selector-wrap');
-        if(protoWrap) protoWrap.classList.toggle('is-locked', fixedNative);
+        if(protoWrap) protoWrap.classList.add('is-locked');
+        const protoReadonly = document.getElementById('protocolReadonly');
+        if(protoReadonly){
+            protoReadonly.textContent = isRh ? 'RunningHub 协议' : isVolc ? '方舟/Ark 任务协议' : isJm ? '即梦 CLI' : 'OpenAI 兼容';
+            protoReadonly.title = plainProvider
+                ? '自定义供应商统一使用 OpenAI 兼容协议；只要是 OpenAI 兼容的第三方 API，填地址和 Key 即可接入'
+                : '内置平台协议固定，由平台自身实现';
+        }
     }
-    keyInput.value = '';
+    keyInput.value = item.api_key || '';
     keyInput.placeholder = item.has_key ? `${tr('api.keepCurrentKey')} ${item.key_preview || ''}` : tr('api.enterKey');
     keyHint.textContent = '';
         const isRunningHub = isRunningHubProvider(item);
@@ -2795,11 +2807,11 @@ document.body.classList.remove('show-runninghub', 'show-volcengine', 'show-volce
     if(isRunningHub){
         ensureRunningHubLists(item);
         if(rhFreeKeyInput){
-            rhFreeKeyInput.value = '';
+            rhFreeKeyInput.value = item.api_key || '';
             rhFreeKeyInput.placeholder = item.has_key ? `${tr('api.rhKeepCoinKey')} ${item.key_preview || ''}` : tr('api.rhEnterCoinKey');
         }
         if(rhWalletKeyInput){
-            rhWalletKeyInput.value = '';
+            rhWalletKeyInput.value = item.wallet_api_key || '';
             rhWalletKeyInput.placeholder = item.has_wallet_key ? `${tr('api.rhKeepWalletKey')} ${item.wallet_key_preview || ''}` : tr('api.rhEnterWalletKey');
         }
         if(rhFreeKeyHint) rhFreeKeyHint.textContent = '';
@@ -3115,6 +3127,7 @@ async function probeAsync(){
 async function testConnection(){
     const item = provider();
     if(!item) return;
+    syncEditor();
     const btn = document.getElementById('testUrlBtn');
     const baseUrl = baseInput.value.trim();
     const isJimeng = item.id === 'jimeng' || (protocolInput?.value || '') === 'jimeng';
@@ -3394,20 +3407,12 @@ async function clearKeyOnly(){
     const ok = await saveProviders();
     if(ok) keyInput.value = '';
 }
+// 注意：名字叫「支持模型级协议」，但现在只用于决定模型名控件形态（可手输/可选）。
+// 模型级协议下拉已于 2026-11-25 下线（老王：协议由平台级定死，模型级从未实现），
+// 这个判断本身仍有用途，不要跟着一起删。
 const FIXED_PROTOCOL_PROVIDER_IDS = new Set(['volcengine', 'jimeng', 'runninghub']);
 function providerSupportsModelProtocol(item){
     return Boolean(item) && !FIXED_PROTOCOL_PROVIDER_IDS.has(item.id) && !isRunningHubProvider(item);
-}
-function modelProtocolSelectHtml(kind, index, model, item){
-    if(kind === 'video' || !providerSupportsModelProtocol(item)) return '';
-    const map = (item.model_protocols && typeof item.model_protocols === 'object') ? item.model_protocols : {};
-    const current = String(map[String(model || '').trim()] || '').toLowerCase();
-    const opt = (val, label) => `<option value="${val}" ${current === val ? 'selected' : ''}>${label}</option>`;
-    return `<select class="model-protocol-select" title="该模型使用的协议，默认跟随平台全局协议" onchange="updateModelProtocol('${kind}', ${index}, this.value)">
-        <option value="" ${current === '' ? 'selected' : ''}>默认</option>
-        ${opt('openai', 'OpenAI')}
-        ${opt('gemini', 'Gemini')}
-    </select>`;
 }
 const MODEL_KIND_META = { image:{tag:'IMG', cls:'img'}, chat:{tag:'LLM', cls:'chat'}, video:{tag:'VID', cls:'vid'}, audio:{tag:'TTS', cls:'chat'} };
 function updateModelCounts(item){
@@ -3448,7 +3453,6 @@ function renderModels(kind){
  list.innerHTML = `<div class="empty">${tr('api.noModels')}</div>`;
  return;
  }
- const showProtocol = kind !== 'audio' && kind !== 'video' && providerSupportsModelProtocol(item);
  const displayNames = modelDisplayNameMap(item);
  const meta = MODEL_KIND_META[kind] || {tag:'MOD', cls:''};
  list.innerHTML = models.map((model, index) => `
@@ -3461,7 +3465,6 @@ function renderModels(kind){
  <span class="mod-lab">显示名称</span>
  <div class="mod-ctl">
  <input class="model-alias-input mod-name" data-model-kind="${kind}" data-model-index="${index}" value="${escapeAttr(displayNames[String(model || '').trim()] || '')}" placeholder="画布里显示的名称" oninput="updateModelDisplayName('${kind}', ${index}, this.value)">
- ${showProtocol ? modelProtocolSelectHtml(kind, index, model, item) : ''}
  </div>
  </div>
  <button class="ic-mini" type="button" onclick="removeModel('${kind}', ${index})" title="删除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -3707,19 +3710,6 @@ async function saveModelSettingsOnly(){
     }
   }
   return ok;
-}
-function updateModelProtocol(kind, index, value){
-  const item = provider();
-  const key = kind === 'image' ? 'image_models' : kind === 'video' ? 'video_models' : kind === 'audio' ? 'audio_models' : 'chat_models';
-  const name = String(item[key]?.[index] || '').trim();
-    if(!name) return;
-    if(!item.model_protocols || typeof item.model_protocols !== 'object') item.model_protocols = {};
-    const proto = String(value || '').trim().toLowerCase();
-    if(proto === 'openai' || proto === 'gemini'){
-        item.model_protocols[name] = proto;
-    } else {
-        delete item.model_protocols[name];
-    }
 }
 function removeModel(kind, index){
   const item = provider();

@@ -284,6 +284,94 @@ function rememberComfyWorkflow(name, title='', extra={}){
 }
 
 function setStatus(text){ statusEl.textContent = text || ''; }
+
+/* ---- 未保存保护 / Comfy 运行态（与顶栏同源 /api/comfyui/status）---- */
+let savedConfigSnapshot = '';
+let configDirty = false;
+let comfyRunState = { online: false, launching: false };
+let comfyStatusTimer = null;
+
+function snapshotConfig(cfg){
+    if(!cfg) return '';
+    try {
+        return JSON.stringify({
+            title: cfg.title || '',
+            fields: cfg.fields || [],
+            mini_cards: cfg.mini_cards || {}
+        });
+    } catch(e){ return ''; }
+}
+function updateDirtyUI(){
+    if(saveBtn){
+        saveBtn.classList.toggle('is-dirty', !!configDirty && !!currentConfig);
+        saveBtn.title = configDirty ? '有未保存的更改' : '';
+    }
+}
+function markConfigClean(){
+    savedConfigSnapshot = snapshotConfig(currentConfig);
+    configDirty = false;
+    updateDirtyUI();
+}
+function refreshDirtyFromConfig(){
+    if(!currentConfig){ configDirty = false; updateDirtyUI(); return; }
+    configDirty = snapshotConfig(currentConfig) !== savedConfigSnapshot;
+    updateDirtyUI();
+}
+function confirmDiscardUnsaved(actionLabel){
+    if(!configDirty) return true;
+    const tip = actionLabel
+        ? ('当前工作流有未保存的配置。' + actionLabel + '将丢失这些更改，确定吗？')
+        : '当前工作流有未保存的配置，确定丢弃吗？';
+    return confirm(tip);
+}
+function renderComfyRunStatus(){
+    const el = document.getElementById('comfyRunStatus');
+    if(!el) return;
+    const online = !!comfyRunState.online;
+    const launching = !!comfyRunState.launching;
+    const cls = online ? 'ok' : (launching ? 'wait' : 'miss');
+    const text = online ? 'Comfy：运行中' : (launching ? 'Comfy：启动中…' : 'Comfy：未启动');
+    const showStart = !online && !launching;
+    el.innerHTML =
+        '<span class="crs-dot ' + cls + '"></span>' +
+        '<span class="crs-text">' + text + '</span>' +
+        (showStart
+            ? '<button type="button" id="comfyStartBtn" class="comfy-start-btn" onclick="startComfyFromSettings()">启动</button>'
+            : '');
+}
+async function pollComfyRunStatus(){
+    try {
+        const d = await fetch('/api/comfyui/status', { cache:'no-store' }).then(r => r.json());
+        comfyRunState = { online: !!(d && d.online), launching: !!(d && d.launching) };
+    } catch(e){
+        comfyRunState = { online: false, launching: false };
+    }
+    renderComfyRunStatus();
+    return comfyRunState;
+}
+function startComfyFromSettings(){
+    comfyRunState = { online: false, launching: true };
+    renderComfyRunStatus();
+    setStatus('正在启动 ComfyUI…');
+    fetch('/api/comfyui/start', { method:'POST' })
+        .then(r => r.json().catch(() => ({})))
+        .then(d => {
+            if(d && d.ok === false){
+                comfyRunState = { online: false, launching: false };
+                renderComfyRunStatus();
+                setStatus('启动失败');
+                alert(d.error || 'ComfyUI 启动失败');
+                return;
+            }
+            // 成功入队后靠轮询看到绿灯
+            pollComfyRunStatus();
+        })
+        .catch(() => {
+            comfyRunState = { online: false, launching: false };
+            renderComfyRunStatus();
+            setStatus('启动失败');
+        });
+}
 function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function escapeAttr(s){ return escapeHtml(s); }
 const MINI_TEST_NODES_KEY = '__test_nodes';
@@ -432,8 +520,10 @@ function syncMiniTestNodes(){
     persistMiniTestNodes();
 }
 
-// —— ComfyUI 本地路径（简化：只填一个路径，url/启动命令后端自动处理）——
+// —— ComfyUI 安装位置（自动抓取：扫盘 / 反查运行中进程；手动兜底：系统文件夹选择框）——
+// 2026-11-20 老王：不要保存按钮、不要示例，两条路都点一下就好。
 let comfyInstances = [];
+let comfyDetectBusy = false;
 function _normalizeComfyInstance(item){
     if(typeof item === 'string') return { path: item };
     return { path: item?.path || '' };
@@ -443,29 +533,28 @@ async function loadComfyInstances(){
         const data = await fetch('/api/comfyui/instances').then(r => r.json());
         comfyInstances = (Array.isArray(data.instances) ? data.instances : []).map(_normalizeComfyInstance);
         renderComfyInstances();
-    } catch(e){ console.error(e); }
+        // 没配置 → 自动找一次；配了但那个目录已不可用（例如填的是便携版外壳目录）
+        // → 也自动找一次并纠正（懒人：打开就知道在哪）
+        autoDetectComfy(true, true);
+    } catch(e){ console.error(e); renderComfyInstances(); }
 }
 function renderComfyInstances(){
-    const el = document.getElementById('comfyInstancesList');
+    const el = document.getElementById('comfyPathStatus');
     if(!el) return;
-    const it = comfyInstances[0] || { path:'' };
-    el.innerHTML = `
-        <div class="comfy-instance-row">
-            <div class="ci-field ci-path">
-                <span class="ci-label">路径</span>
-                <input class="small-input comfy-path-input" type="text" value="${escapeAttr(it.path)}" placeholder="ComfyUI 安装目录，如 D:/ComfyUI" oninput="updateComfyInstance(0, 'path', this.value)">
-            </div>
-        </div>`;
-    refreshIcons();
-}
-function updateComfyInstance(index, field, value){
-    if(!comfyInstances[index]) comfyInstances[index] = { path:'' };
-    comfyInstances[index][field] = value;
-}
-async function saveComfyInstances(){
     const path = String(comfyInstances[0]?.path || '').trim();
-    const cleaned = path ? [{ path }] : [];
-    setStatus('保存中...');
+    // 路径点只用 set/miss：表示「安装目录是否已配置」，不是 Comfy 是否在跑（运行态见 comfyRunStatus）
+    const dot = '<span class="cps-dot ' + (path ? 'set' : 'miss') + '"></span>';
+    const text = path
+        ? '<span class="cps-text" title="' + escapeAttr(path) + '">已配置安装目录 · ' + escapeHtml(path) + '</span>'
+        : '<span class="cps-text">未配置安装目录 · 点下面任一方式定位</span>';
+    el.innerHTML = dot + text;
+}
+
+// 应用到配置并立即保存（没有保存按钮）
+async function applyComfyPath(path){
+    const clean = String(path || '').trim();
+    if(!clean) return;
+    const cleaned = [{ path: clean }];
     try {
         const res = await fetch('/api/comfyui/instances', {
             method:'PUT',
@@ -476,14 +565,84 @@ async function saveComfyInstances(){
         const data = await res.json();
         comfyInstances = (data.instances || cleaned).map(_normalizeComfyInstance);
         renderComfyInstances();
+        const box = document.getElementById('comfyDetectList');
+        if(box) box.style.display = 'none';
+        setStatus('ComfyUI 位置已设为 ' + clean);
         try { new BroadcastChannel('studio-api').postMessage({ type: 'comfy-instances-changed' }); } catch(e) {}
         try { window.parent?.postMessage({ type: 'comfy-instances-changed' }, '*'); } catch(e) {}
-        setStatus(cleaned.length ? 'ComfyUI 本地路径已保存' : '已清除本地路径（运行前需手动启动 ComfyUI）');
     } catch(e){
-        alert(e.message || '保存失败');
-        setStatus('保存失败');
+        setStatus('保存失败：' + (e && e.message ? e.message : e));
     }
 }
+
+const COMFY_SOURCE_LABEL = { saved:'已配置', running:'正在运行', scan:'磁盘扫描' };
+
+// 方式一：自动查找（扫盘 + 运行中进程）。只有一个候选就直接用，多个列出来点选。
+// onlyIfInvalid=true 时：当前配置仍有效就什么都不做（避免覆盖用户手选的目录）。
+async function autoDetectComfy(silent, onlyIfInvalid){
+    if(comfyDetectBusy) return;
+    comfyDetectBusy = true;
+    const box = document.getElementById('comfyDetectList');
+    const status = document.getElementById('comfyPathStatus');
+    if(!silent && status) status.innerHTML = '<span class="cps-dot wait"></span><span class="cps-text">正在扫描磁盘与运行中的 ComfyUI…</span>';
+    try {
+        const data = await fetch('/api/comfyui/detect', { cache:'no-store' }).then(r => r.json());
+        if(!data.ok) throw new Error(data.error || '自动查找失败');
+        const items = data.candidates || [];
+        if(onlyIfInvalid && items.some(it => it.source === 'saved')){
+            renderComfyInstances();
+            return;   // 当前配置有效，不动它
+        }
+        if(!items.length){
+            if(box){ box.style.display='block'; box.innerHTML = '<div class="comfy-local-empty">没找到 ComfyUI。点「选择文件夹」手动指定安装目录（含 main.py 或 user 文件夹那一层）。</div>'; }
+            renderComfyInstances();
+            return;
+        }
+        if(items.length === 1 && !items[0].workflows){
+            if(box){ box.style.display='block'; box.innerHTML = '<div class="comfy-local-empty">找到目录但里面没有工作流：' + escapeHtml(items[0].path) + '</div>'; }
+            renderComfyInstances();
+            return;
+        }
+        // 按工作流数量从多到少，最像真安装目录的排前面
+        items.sort((a,b) => (b.workflows||0) - (a.workflows||0));
+        if(items.length === 1 || onlyIfInvalid){
+            // 只有一处 / 或当前配置已失效：直接采用，不打断用户
+            await applyComfyPath(items[0].path);
+            return;
+        }
+        if(box){
+            box.style.display = 'block';
+            box.innerHTML = items.map(it => `<button type="button" class="comfy-local-item" data-path="${escapeAttr(it.path)}">
+                <span class="nm">${escapeHtml(it.path)}</span>
+                <span class="meta">${escapeHtml(COMFY_SOURCE_LABEL[it.source] || it.source)} · ${it.workflows} 个工作流</span>
+            </button>`).join('');
+            box.querySelectorAll('.comfy-local-item').forEach(btn => {
+                btn.onclick = () => applyComfyPath(btn.dataset.path);
+            });
+        }
+        renderComfyInstances();
+    } catch(e){
+        if(silent){ renderComfyInstances(); }
+        else if(status) status.innerHTML = '<span class="cps-dot miss"></span><span class="cps-text">自动查找失败：' + escapeHtml(e && e.message ? e.message : String(e)) + '</span>';
+    } finally {
+        comfyDetectBusy = false;
+    }
+}
+
+// 方式二：系统文件夹选择框（走壳层：iframe → 设置窗口 → 主窗口 → WebView2 原生对话框）
+function pickComfyDir(){
+    try { window.parent.postMessage({ type: 'shell-forward', msg: 'comfy|pick-dir' }, '*'); }
+    catch(e){ setStatus('无法打开文件夹选择框'); }
+}
+
+// 壳层选完目录会广播 comfy-dir-picked（主窗口 → 设置窗口 → 本 iframe）
+window.addEventListener('message', function(e){
+    const d = e.data || {};
+    if(d.type !== 'comfy-dir-picked') return;
+    const path = String(d.path || '').trim();
+    if(!path) return;
+    applyComfyPath(path).then(() => autoDetectComfy(true));
+});
 
 async function loadList(){
     try {
@@ -523,6 +682,7 @@ window.addEventListener('pageshow', () => {
 async function onReload(){
     const target = resolveComfyWorkflowName(selectedName || '');
     if(!target) return;
+    if(!confirmDiscardUnsaved('重载工作流')) return;
     setStatus(tr('comfy.reloading') || '正在从源文件重载…');
     const result = await reloadFromSource(target, {});
     if(result && result.need_source){
@@ -709,27 +869,66 @@ function broadcastComfyWorkflowReloaded(name){
     try { if(window.top && window.top !== window) window.top.postMessage(msg, '*'); } catch(e) {}
 }
 
+
+function normalizeWorkflowKey(s){
+    return String(s == null ? '' : s).trim().replace(/\.json$/i, '').toLowerCase();
+}
+/** 已导入到 MyridTV、可在画布选用的工作流索引（按文件名/标题匹配本机 Comfy 列表） */
+function buildImportedWorkflowIndex(){
+    const keys = new Set();
+    (workflows || []).forEach(w => {
+        const n = normalizeWorkflowKey(w && w.name);
+        const t = normalizeWorkflowKey(w && w.title);
+        if(n) keys.add(n);
+        if(t) keys.add(t);
+    });
+    return keys;
+}
+function isLocalItemImported(it, index){
+    const idx = index || buildImportedWorkflowIndex();
+    return idx.has(normalizeWorkflowKey(it && it.name));
+}
+function wfTagHtml(kind, label){
+    return `<span class="wf-tag wf-tag-${kind}">${escapeHtml(label)}</span>`;
+}
+function localItemMetaText(it){
+    const nodes = Math.max(0, Number(it && it.nodes) || 0);
+    const groups = Array.isArray(it && it.groups) ? it.groups.length : Math.max(0, Number(it && it.group_count) || 0);
+    return `${nodes} 节点 · ${groups} 组`;
+}
+
 function renderList(){
     if(!workflows.length){
         listEl.innerHTML = `<div class="preview-empty" style="padding:20px 12px">${escapeHtml(tr('smart.noWorkflow') || '暂无 ComfyUI 工作流')}</div>`;
         refreshIcons();
         return;
     }
-    listEl.innerHTML = workflows.map(w => `
+    listEl.innerHTML = workflows.map(w => {
+        const tag = w.builtin
+            ? wfTagHtml('builtin', tr('comfy.builtin') || '内置')
+            : wfTagHtml('ready', '已导入');
+        return `
         <button class="workflow-card ${w.name===selectedName?'active':''}" type="button" onclick="selectWorkflow('${escapeHtml(w.name)}')">
             <span class="workflow-icon"><i data-lucide="${w.builtin?'package':(w.group?'layers':'file-json-2')}" class="w-3.5 h-3.5"></i></span>
             <span class="min-w-0" style="flex:1">
                 <div class="workflow-name">${escapeHtml(w.title)}</div>
                 <div class="workflow-meta">${tf('comfy.fieldCount', {count:w.field_count})}</div>
             </span>
-            ${w.builtin?`<span class="builtin-badge">${tr('comfy.builtin')}</span>`:''}
-        </button>
-    `).join('');
+            ${tag}
+        </button>`;
+    }).join('');
     refreshIcons();
 }
 
 async function selectWorkflow(name){
-    selectedName = resolveComfyWorkflowName(name);
+    const nextName = resolveComfyWorkflowName(name);
+    if(configDirty && nextName && nextName !== selectedName){
+        if(!confirmDiscardUnsaved('切换工作流')) return;
+        // 用户确认丢弃：先清 dirty，避免后续失败路径反复弹窗
+        configDirty = false;
+        updateDirtyUI();
+    }
+    selectedName = nextName;
     renderList();
     try {
         setStatus(tr('comfy.loading'));
@@ -757,6 +956,7 @@ async function selectWorkflow(name){
         miniView = { k: 1, x: 0, y: 0 };
         miniTestNodes = defaultMiniTestNodes(currentConfig.mini_cards?.[MINI_TEST_NODES_KEY]);
         persistMiniTestNodes();
+        await ensureUiGraph();
         rememberComfyWorkflow(selectedName, currentConfig.title || selectedName.replace('.json',''), {field_count:(currentConfig.fields || []).length, builtin:isBuiltin});
         renderList();
         renderEditor();
@@ -764,6 +964,7 @@ async function selectWorkflow(name){
         renderSourceInfo(currentConfig && currentConfig.source_path);
         // 新工作流加载后自动适配窗口
         setTimeout(() => graphFit(), 50);
+        markConfigClean();
         setStatus('');
     } catch(e){
         removeKnownComfyWorkflow(name);
@@ -773,15 +974,42 @@ async function selectWorkflow(name){
         renderList();
         renderEditor();
         renderPreview();
+        configDirty = false;
+        savedConfigSnapshot = '';
+        updateDirtyUI();
         setStatus(tr('comfy.openFailed'));
         console.error(e);
     }
 }
 
+// 旧记录（这次升级前导入的）没存 ui_graph，右侧只能按依赖自动分列 → 一条竖线。
+// 有源文件时顺手补一次真实布局，补完用新配置重渲染。
+async function ensureUiGraph(){
+    const cfg = currentConfig;
+    if(!cfg || !cfg.imported_from) return;
+    if(((cfg.ui_graph && cfg.ui_graph.nodes) || []).length) return;
+    // 旧版拆分导入存的是相对文件名（不是源路径），补不了，直接跳过
+    const src = String(cfg.imported_from);
+    if(!/^[A-Za-z]:[\\/]/.test(src) && !src.startsWith('\\\\')) return;
+    try{
+        const res = await fetch('/api/comfyui/import-local', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ path: cfg.imported_from, name: String(selectedName || '').replace(/\.json$/i, '') })
+        });
+        const data = await res.json();
+        if(!data || !data.ok) return;
+        const fresh = await fetchComfyWorkflowByName(selectedName);
+        if(fresh && fresh.config && ((fresh.config.ui_graph && fresh.config.ui_graph.nodes) || []).length){
+            currentConfig = fresh.config;
+            if(fresh.workflow && Object.keys(fresh.workflow).length) currentWorkflow = fresh.workflow;
+        }
+    }catch(e){ /* 源文件不在了就照旧用自动分列 */ }
+}
+
 function fieldFor(node, input){
     return currentConfig.fields.find(f => f.node === node && f.input === input);
-}
-function makeFieldId(node, input){
+}function makeFieldId(node, input){
     const nodeId = String(node == null ? '' : node).trim();
     const key = String(input == null ? '' : input).trim();
     if(!nodeId || !key) return 'f_' + Math.random().toString(36).slice(2,9);
@@ -830,6 +1058,7 @@ function toggleField(node, input){
     syncMiniTestNodes();
     renderEditor();
     renderPreview();
+    refreshDirtyFromConfig();
     // 浮窗打开时同步刷新浮窗内容
     if(popupNodeId === node) refreshPopupBody();
 }
@@ -884,6 +1113,7 @@ function updateField(fieldId, key, value, sourceEl){
     if(key === 'name' || key === 'min' || key === 'max' || key === 'step' || key === 'default' || key === 'options' || key === 'random_enabled'){
         syncMiniTestNodes();
         renderPreview();
+        refreshDirtyFromConfig();
         // 浮窗内编辑时不要重建当前输入框，否则每输入一个字符都会失焦。
         if(popupNodeId === f.node && !sourceInPopup) refreshPopupBody();
         return;
@@ -891,6 +1121,7 @@ function updateField(fieldId, key, value, sourceEl){
     syncMiniTestNodes();
     renderEditor();
     renderPreview();
+    refreshDirtyFromConfig();
     if(popupNodeId === f.node) refreshPopupBody();
 }
 
@@ -900,6 +1131,7 @@ function updateWorkflowTitle(value){
     const item = workflows.find(w => w.name === selectedName);
     if(item) item.title = value || selectedName.replace('.json','');
     renderList();
+    refreshDirtyFromConfig();
 }
 
 async function onRenameFile(){
@@ -1041,6 +1273,144 @@ function computeLayers(){
     return { layer, buckets, incoming };
 }
 
+// 2026-11-20 老王：右侧要看到 ComfyUI 里那张图本身的样子（真实位置 + 分组），
+// 不能按依赖自动分列——多流工作流会被排成一条竖线。导入时后端把 ui_graph 一起存下来。
+function renderGraphFromUi(ui){
+    const svg = document.getElementById('graphSvg');
+    if(!svg) return;
+    const rects = {};
+    const nodes = (ui.nodes || []).filter(n => n && currentWorkflow[String(n.id)]);
+    nodes.forEach(n => {
+        const pos = n.pos || [0, 0];
+        const size = n.size || [210, 60];
+        rects[String(n.id)] = {
+            x: Number(pos[0]) || 0,
+            y: Number(pos[1]) || 0,
+            w: Math.min(260, Math.max(118, Number(size[0]) || 210)),
+            h: Math.min(104, Math.max(42, Number(size[1]) || 60)),
+            n
+        };
+    });
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const grow = (x, y, w, h) => {
+        minX = Math.min(minX, x); minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+    };
+    Object.values(rects).forEach(r => grow(r.x, r.y, r.w, r.h));
+    (ui.groups || []).forEach(g => {
+        const b = g.bounding || [];
+        if(b.length >= 4) grow(Number(b[0]) || 0, Number(b[1]) || 0, Number(b[2]) || 0, Number(b[3]) || 0);
+    });
+    if(!isFinite(minX)){ minX = 0; minY = 0; maxX = 800; maxY = 600; }
+    const PAD = 40;
+    const dx = PAD - minX, dy = PAD - minY;
+
+    // 组框先画（当背景）
+    const groupsHtml = (ui.groups || []).map(g => {
+        const b = g.bounding || [];
+        if(b.length < 4) return '';
+        const gx = Number(b[0]) + dx, gy = Number(b[1]) + dy;
+        const gw = Math.max(20, Number(b[2])), gh = Math.max(20, Number(b[3]));
+        const name = String(g.name || '').slice(0, 32);
+        return `<g class="ggroup"><rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="10"></rect>` +
+               (name ? `<text x="${gx + 10}" y="${gy + 18}">${escapeHtml(name)}</text>` : '') + `</g>`;
+    }).join('');
+
+    // 连线：按 API 图的 inputs（虚拟节点已被解析成真实连线）
+    const edges = [];
+    const seen = new Set();
+    Object.keys(currentWorkflow).forEach(toId => {
+        const r2 = rects[toId];
+        if(!r2) return;
+        Object.values(currentWorkflow[toId].inputs || {}).forEach(v => {
+            if(!Array.isArray(v) || v.length !== 2) return;
+            const from = String(v[0]);
+            const r1 = rects[from];
+            if(!r1 || from === toId) return;
+            const key = from + '>' + toId;
+            if(seen.has(key)) return;
+            seen.add(key);
+            const x1 = r1.x + dx + r1.w, y1 = r1.y + dy + r1.h / 2;
+            const x2 = r2.x + dx, y2 = r2.y + dy + r2.h / 2;
+            const cx = (x1 + x2) / 2;
+            edges.push(`<path class="gedge" d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}"></path>`);
+        });
+    });
+
+    // 节点
+    const nodesHtml = nodes.map(n => {
+        const r = rects[String(n.id)];
+        const type = String(n.type || currentWorkflow[String(n.id)].class_type || '');
+        const fake = { class_type: type };
+        if(n.title) fake._meta = { title: n.title };
+        const label = nodeLabel(fake);
+        const cat = NODE_INFO[type]?.cat || 'misc';
+        const icon = nodeIcon(fake);
+        const exposedCount = (currentConfig.fields || []).filter(f => String(f.node) === String(n.id)).length;
+        const off = (n.mode === 2 || n.mode === 4);
+        const maxChars = Math.max(5, Math.floor((r.w - 42) / 7.6));
+        const truncLabel = label.length > maxChars ? label.slice(0, maxChars) + '…' : label;
+        const subChars = Math.max(5, Math.floor((r.w - 42) / 6.6));
+        const truncSub = type.length > subChars ? type.slice(0, subChars) + '…' : type;
+        return `
+            <g class="gnode cat-${cat} ${exposedCount ? 'has-exposed' : ''} ${off ? 'is-off' : ''}" data-node-id="${escapeAttr(n.id)}" transform="translate(${r.x + dx},${r.y + dy})" onclick="openNodePopup('${escapeAttr(n.id)}', this)">
+                <rect width="${r.w}" height="${r.h}" rx="8"></rect>
+                <text class="gn-icon" x="10" y="20" font-size="14">${icon}</text>
+                <text class="gn-title" x="28" y="20">${escapeHtml(truncLabel)}</text>
+                <text class="gn-sub" x="28" y="35">${escapeHtml(truncSub)}</text>
+                <text class="gn-sub" x="${r.w - 8}" y="20" text-anchor="end">#${escapeHtml(String(n.id))}</text>
+                ${exposedCount > 0 ? `<text class="gbadge" x="${r.w - 8}" y="${r.h - 8}" text-anchor="end">${tf('comfy.usedCount', {count:exposedCount})}</text>` : ''}
+            </g>
+        `;
+    }).join('');
+
+    graphContentSize = { w: Math.max(80, maxX - minX + PAD * 2), h: Math.max(80, maxY - minY + PAD * 2) };
+    svg.innerHTML = `<g id="graphViewport" transform="translate(${graphView.x},${graphView.y}) scale(${graphView.k})">${groupsHtml}${edges.join('')}${nodesHtml}</g>`;
+    const wrap = svg.parentElement;
+    svg.setAttribute('viewBox', `0 0 ${wrap.clientWidth} ${wrap.clientHeight}`);
+    attachPanZoom(svg, wrap);
+
+    // 角落提示：说明这是 ComfyUI 原始布局（不是重排），并给出节点/组数量
+    let hint = wrap.querySelector('.graph-layout-hint');
+    if(!hint){
+        hint = document.createElement('div');
+        hint.className = 'graph-layout-hint';
+        wrap.appendChild(hint);
+    }
+    hint.textContent = `ComfyUI 原布局 · ${nodes.length} 节点 · ${(ui.groups || []).length} 组 · 滚轮缩放`;
+
+    // 多流工作流整张图铺得很开（Krea 那份 7500×5000），一次 fit 全图只有 20%，字全糊。
+    // 若「当前在跑」的节点只占图中一小块（激活流集中）就聚焦那一块；
+    // 若它们本来就散布全图，则老实 fit 全图。
+    const totalArea = Math.max(1, (maxX - minX) * (maxY - minY));
+    const runRects = Object.entries(rects).filter(([, r]) => (r.n.mode || 0) === 0).map(([, r]) => r);
+    if(runRects.length >= 3 && runRects.length < Object.keys(rects).length){
+        let bx1 = Infinity, by1 = Infinity, bx2 = -Infinity, by2 = -Infinity;
+        runRects.forEach(r => {
+            bx1 = Math.min(bx1, r.x); by1 = Math.min(by1, r.y);
+            bx2 = Math.max(bx2, r.x + r.w); by2 = Math.max(by2, r.y + r.h);
+        });
+        if(((bx2 - bx1) * (by2 - by1)) / totalArea < 0.6){
+            focusGraphOn({ x: bx1 + dx, y: by1 + dy, w: bx2 - bx1, h: by2 - by1 });
+            return;
+        }
+    }
+    graphFit();
+}
+
+// 把视图对准一块矩形区域（内容坐标）
+function focusGraphOn(box){
+    const wrap = document.querySelector('.graph-svg-wrap');
+    if(!wrap || !box || !box.w || !box.h) return;
+    const pad = 24;
+    const kx = (wrap.clientWidth - pad * 2) / box.w;
+    const ky = (wrap.clientHeight - pad * 2) / box.h;
+    graphView.k = Math.max(0.15, Math.min(1.4, Math.min(kx, ky)));
+    graphView.x = (wrap.clientWidth - box.w * graphView.k) / 2 - box.x * graphView.k;
+    graphView.y = (wrap.clientHeight - box.h * graphView.k) / 2 - box.y * graphView.k;
+    applyGraphTransform();
+}
+
 function renderGraph(){
     const svg = document.getElementById('graphSvg');
     if(!currentWorkflow || !Object.keys(currentWorkflow).length){
@@ -1048,6 +1418,11 @@ function renderGraph(){
         return;
     }
     document.getElementById('graphCard').style.display = 'block';
+    const ui = currentConfig && currentConfig.ui_graph;
+    if(ui && Array.isArray(ui.nodes) && ui.nodes.length){
+        renderGraphFromUi(ui);
+        return;
+    }
     const { layer, buckets, incoming } = computeLayers();
     const NODE_W = 130, NODE_H = 50, X_GAP = 36, Y_GAP = 14;
     const positions = {};
@@ -1351,17 +1726,20 @@ function updateDropdownOption(fieldId, index, value, inputEl){
         }
     }
     renderPreview();  // 右侧预览的下拉选项实时同步
+    refreshDirtyFromConfig();
 }
 function addDropdownOption(fieldId){
     const f = currentConfig.fields.find(x => x.id === fieldId); if(!f) return;
     f.options = [...(f.options || []), ''];
     renderPreview();
+    refreshDirtyFromConfig();
     if(popupNodeId === f.node) refreshPopupBody();
 }
 function removeDropdownOption(fieldId, index){
     const f = currentConfig.fields.find(x => x.id === fieldId); if(!f) return;
     f.options = (f.options || []).filter((_, i) => i !== index);
     renderPreview();
+    refreshDirtyFromConfig();
     if(popupNodeId === f.node) refreshPopupBody();
 }
 
@@ -1416,6 +1794,7 @@ function togglePreviewRandom(fieldId){
     if(!fieldSupportsRandom(f)) return;
     previewRandomActive[fieldId] = !isPreviewRandomActive(fieldId);
     renderPreview();
+    refreshDirtyFromConfig();
 }
 
 function applyActiveRandomValues(fields){
@@ -1773,8 +2152,24 @@ async function onRun(){
     if(!selectedName || !currentConfig) return;
     const btn = document.getElementById('runBtn');
     if(btn){ btn.disabled = true; btn.querySelector('span').textContent = tr('comfy.runningTest'); }
-    setStatus(tr('comfy.runningTest'));
     try {
+        await pollComfyRunStatus();
+        if(!comfyRunState.online){
+            if(btn){ btn.disabled = false; btn.querySelector('span').textContent = tr('comfy.runTest'); }
+            if(comfyRunState.launching){
+                setStatus('Comfy 正在启动…');
+                alert('ComfyUI 正在启动，请等顶栏或本页变成「运行中」后再点「运行测试」。');
+                return;
+            }
+            const go = confirm('ComfyUI 还未启动，无法运行测试。\n\n要现在启动吗？');
+            if(go){
+                startComfyFromSettings();
+            } else {
+                setStatus('Comfy 未启动');
+            }
+            return;
+        }
+        setStatus(tr('comfy.runningTest'));
         const baseFields = {...previewValues};
         const runFields = applyActiveRandomValues(baseFields);
         const res = await fetch(`/api/workflows/${encodeURIComponent(selectedName)}/run`, {
@@ -1841,10 +2236,85 @@ function fieldsFromMiniCanvas(){
     return fields;
 }
 
+// 2026-11-20：直接读本机 ComfyUI 的工作流目录，省掉「导出 API 格式再上传」这一步。
+// 后端会把界面格式转成 API 图，并把 ComfyUI 里画的「组」一起带过来（画布上可整组开关）。
+async function openComfyLocalPicker(){
+    const box = document.getElementById('comfyLocalList');
+    if(!box) return;
+    if(box.style.display !== 'none'){ box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    box.textContent = '正在扫描 ComfyUI 工作流目录…';
+    try{
+        let data = await fetch('/api/comfyui/local-workflows', { cache:'no-store' }).then(r => r.json());
+        if(!data.ok) throw new Error(data.error || '扫描失败');
+        // 还没配安装位置时先自动找一次再重试（懒人：不用先去上面设路径）
+        if(!(data.items || []).length && !String(comfyInstances[0]?.path || '').trim()){
+            await autoDetectComfy(true);
+            data = await fetch('/api/comfyui/local-workflows', { cache:'no-store' }).then(r => r.json());
+        }
+        const items = data.items || [];
+        if(!items.length){
+            box.innerHTML = `<div class="comfy-local-empty">没找到工作流。先在上面「自动查找」或「选择文件夹」指定 ComfyUI 安装位置。</div>`;
+            return;
+        }
+        const imported = buildImportedWorkflowIndex();
+        // 未导入靠前，方便挑还没用的；同组内保持原名序
+        const sorted = items.slice().sort((a, b) => {
+            const ai = isLocalItemImported(a, imported) ? 1 : 0;
+            const bi = isLocalItemImported(b, imported) ? 1 : 0;
+            if(ai !== bi) return ai - bi;
+            return String(a.name || '').localeCompare(String(b.name || ''), 'zh');
+        });
+        box.innerHTML = sorted.map(it => {
+            const ready = isLocalItemImported(it, imported);
+            const tag = ready ? wfTagHtml('ready', '已导入') : wfTagHtml('pending', '未导入');
+            return `<button type="button" class="comfy-local-item ${ready ? 'is-imported' : 'is-pending'}" data-path="${escapeAttr(it.path)}" data-name="${escapeAttr(it.name)}">
+            <span class="comfy-local-main">
+                <span class="nm">${escapeHtml(it.name)}</span>
+                <span class="meta">${escapeHtml(localItemMetaText(it))}</span>
+            </span>
+            ${tag}
+        </button>`;
+        }).join('');
+        box.querySelectorAll('.comfy-local-item').forEach(btn => { btn.onclick = () => importComfyLocal(btn); });
+    }catch(e){
+        box.textContent = '扫描失败：' + (e && e.message ? e.message : e);
+    }
+}
+
+async function importComfyLocal(btn){
+    if(!confirmDiscardUnsaved('导入新工作流')) return;
+    const path = btn.dataset.path;
+    const name = btn.dataset.name;
+    btn.disabled = true;
+    const old = btn.innerHTML;
+    btn.textContent = '导入中…';
+    try{
+        const res = await fetch('/api/comfyui/import-local', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ path, name })
+        });
+        const data = await res.json();
+        if(!data.ok) throw new Error(data.error || '打开失败');
+        setStatus(`已打开 ${data.name}（${data.stats.nodes} 节点 / ${data.stats.groups} 组）`);
+        const box = document.getElementById('comfyLocalList');
+        if(box) box.style.display = 'none';
+        await loadList();
+        if(typeof selectWorkflow === 'function'){ try { await selectWorkflow(data.file_name || (data.name + '.json')); } catch(e){} }
+    }catch(e){
+        alert('打开失败：' + (e && e.message ? e.message : e));
+    }finally{
+        btn.disabled = false;
+        btn.innerHTML = old;
+    }
+}
+
 async function onUpload(event){
     const file = event.target.files[0];
     if(!file) return;
     event.target.value = '';
+    if(!confirmDiscardUnsaved('上传新工作流')) return;
     try {
         const text = await file.text();
         let workflow;
@@ -1889,6 +2359,7 @@ async function onSave(){
         clearComfyWorkflowFetchCache(selectedName);
         const savedName = await saveComfyWorkflowConfigAndFile(currentConfig, selectedName);
         rememberComfyWorkflow(savedName, currentConfig.title || savedName.replace('.json',''), {field_count:(currentConfig.fields || []).length, builtin:isBuiltin});
+        markConfigClean();
         setStatus(savedName !== selectedName ? (tr('comfy.saved') + ' · ' + savedName) : tr('comfy.saved'));
         await loadList();
         new BroadcastChannel('studio-api').postMessage({ type: 'workflows-changed' });
@@ -1944,6 +2415,9 @@ async function onDelete(){
         selectedName = '';
         currentWorkflow = null;
         currentConfig = null;
+        configDirty = false;
+        savedConfigSnapshot = '';
+        updateDirtyUI();
         renderEditor();
         renderPreview();
         renderWorkspaceView();
@@ -1963,4 +2437,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if(window.StudioI18n) StudioI18n.apply();
     loadList();
     loadComfyInstances();
+    pollComfyRunStatus();
+    if(comfyStatusTimer) clearInterval(comfyStatusTimer);
+    comfyStatusTimer = setInterval(pollComfyRunStatus, 3000);
+});
+
+window.addEventListener('beforeunload', (e) => {
+    if(!configDirty) return;
+    e.preventDefault();
+    e.returnValue = '';
 });

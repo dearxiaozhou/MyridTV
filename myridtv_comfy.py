@@ -126,6 +126,34 @@ _COMFY_LAUNCH_LOCK = threading.Lock()
 _COMFY_LAUNCHED = set()  # base -> 本进程已尝试拉起过（避免重复 Popen）
 # 自动拉起进行中标记（顶栏状态灯的「启动中」黄灯数据源）
 _COMFY_LAUNCH_STATE = {"launching": False}
+# 短剧暂停/停止后禁止后台再 Popen Comfy（顶栏手动「启动」可临时放行）
+_COMFY_AUTOLAUNCH = {"allowed": True, "reason": ""}
+
+
+
+def comfy_autolaunch_allowed():
+    """False when short-drama pause/stop asked to freeze Comfy auto-start."""
+    return bool(_COMFY_AUTOLAUNCH.get("allowed", True))
+
+
+def block_comfy_autolaunch(reason="paused"):
+    """Stop ensure_comfy_alive from spawning Comfy until allow_comfy_autolaunch()."""
+    _COMFY_AUTOLAUNCH["allowed"] = False
+    _COMFY_AUTOLAUNCH["reason"] = str(reason or "blocked")[:120]
+    _COMFY_LAUNCH_STATE["launching"] = False
+    try:
+        append_log(_log_file(), f"comfy auto-launch blocked: {_COMFY_AUTOLAUNCH['reason']}")
+    except Exception:
+        pass
+
+
+def allow_comfy_autolaunch(reason="allowed"):
+    _COMFY_AUTOLAUNCH["allowed"] = True
+    _COMFY_AUTOLAUNCH["reason"] = str(reason or "")[:120]
+    try:
+        append_log(_log_file(), f"comfy auto-launch allowed: {_COMFY_AUTOLAUNCH['reason']}")
+    except Exception:
+        pass
 
 
 def _parse_host_port(base):
@@ -231,17 +259,32 @@ def _build_launch_cmd(comfy_dir, host, port):
     return None
 
 
-def ensure_comfy_alive(base):
+def ensure_comfy_alive(base, should_abort=None):
     """访问 ComfyUI 前确保其在线。后端自动拉起逻辑（仅依赖配置里的本地路径）：
 
     - 端口已通：直接返回（最快路径，已开着时不闪「正在启动」）。
     - 不通且配了本地路径：自动探测启动方式（main.py / run_*.bat）拉起，轮询等就绪（最多 90s）。
     - 不通且没配路径：什么也不做，交给上层按原逻辑报错。
+    - 短剧已暂停/停止（autolaunch blocked）或 should_abort()：不新拉起，正在拉起中也会中止。
 
     拉起失败 / 端口冲突时抛 RuntimeError（会透传到前端节点失败提示）。"""
     host, port = _parse_host_port(base)
     if _comfy_port_open(host, port):
         return True
+
+    def _aborted():
+        if should_abort:
+            try:
+                if should_abort():
+                    return True
+            except Exception:
+                return True
+        return not comfy_autolaunch_allowed()
+
+    if _aborted():
+        reason = _COMFY_AUTOLAUNCH.get("reason") or "已暂停"
+        raise RuntimeError(f"任务已暂停，取消拉起 ComfyUI（{reason}）")
+
     # 只取第一个配置了本地路径的实例（简化后只需填一个路径）
     instances = _r_read_comfy_instances()
     path = ""
@@ -256,6 +299,9 @@ def ensure_comfy_alive(base):
     with _COMFY_LAUNCH_LOCK:
         if _comfy_port_open(host, port):
             return True
+        if _aborted():
+            reason = _COMFY_AUTOLAUNCH.get("reason") or "已暂停"
+            raise RuntimeError(f"任务已暂停，取消拉起 ComfyUI（{reason}）")
         # 子进程输出重定向到 DEVNULL（避免继承父进程管道导致调用方无法退出 / 管道泄漏），
         # 并进入独立进程组，不随本进程信号一并被终止。
         _launch_stdout = _subprocess.DEVNULL
@@ -278,7 +324,23 @@ def ensure_comfy_alive(base):
     try:
         deadline = time.time() + 90
         while time.time() < deadline:
+            if _aborted():
+                try:
+                    comfy_stop()
+                except Exception:
+                    pass
+                reason = _COMFY_AUTOLAUNCH.get("reason") or "已暂停"
+                append_log(_log_file(), f"comfy auto-launch aborted during wait: {reason}")
+                raise RuntimeError(f"任务已暂停，取消拉起 ComfyUI（{reason}）")
             if _comfy_port_open(host, port, timeout=2):
+                if _aborted():
+                    try:
+                        comfy_stop()
+                    except Exception:
+                        pass
+                    reason = _COMFY_AUTOLAUNCH.get("reason") or "已暂停"
+                    append_log(_log_file(), f"comfy auto-launch ready-then-abort: {reason}")
+                    raise RuntimeError(f"任务已暂停，取消拉起 ComfyUI（{reason}）")
                 append_log(_log_file(), f"comfy auto-launch ready: {base}")
                 return True
             time.sleep(1.5)
@@ -318,6 +380,8 @@ def comfy_start_async():
         return None, None
 
     _COMFY_LAUNCH_STATE["launching"] = True  # 先亮黄灯（ensure 内部会再置一次，finally 统一复位）
+    # 顶栏手动「启动」是用户显式操作：临时放行自动拉起闸门。
+    allow_comfy_autolaunch("manual-start")
 
     def _worker():
         try:
@@ -657,8 +721,14 @@ _PROMPT_INPUT_KEY = re.compile(r"^(prompt|positive|text|value|string)$", re.I)
 _NEGATIVE_HINT = re.compile(r"negative|负面|负向", re.I)
 
 
-def _is_prompt_slot(class_type, node_title, input_key, value):
-    """判断某个 (节点, 输入键) 是否是一条可用的「正向提示词」槽位。"""
+def _is_prompt_slot(class_type, node_title, input_key, value, allow_long_key=False):
+    """判断某个 (节点, 输入键) 是否是一条可用的「正向提示词」槽位。
+
+    allow_long_key=True 时额外接受「输入键恰为 prompt 且值是大段文本」的自定义节点
+    （MiniMaxH3ImageConditioning / MiniMaxH3AudioConditioningT8 的 prompt widget），
+    这类节点类型名不含 prompt/text，旧规则认不出，导致画布剧本进不去。
+    仅在工作流尚无任何提示词字段时开启，避免给已有正确落点的工作流添乱。
+    """
     if not isinstance(value, str) or not str(value).strip():
         return False
     ct = str(class_type or "")
@@ -666,9 +736,11 @@ def _is_prompt_slot(class_type, node_title, input_key, value):
     key = str(input_key or "")
     if _PROMPT_EXCLUDE_CLASS.search(ct) or _NEGATIVE_HINT.search(title) or _NEGATIVE_HINT.search(key):
         return False
-    if not (_PROMPT_CLASS.search(ct) or re.search(r"提示词|正向|剧本|文案", title)):
+    if not re.match(r"^(prompt|positive|text|value|string)$", key, re.I):
         return False
-    return bool(_PROMPT_INPUT_KEY.match(key))
+    if allow_long_key and key.lower() == "prompt" and len(value.strip()) >= 40:
+        return True
+    return bool(_PROMPT_CLASS.search(ct) or re.search(r"提示词|正向|剧本|文案", title))
 
 
 def auto_expose_workflow_fields(name):
@@ -698,6 +770,10 @@ def auto_expose_workflow_fields(name):
     # 字段类型归一：mask/file/vector/glb 都按 image 媒体处理，audio/video 各归其位。
     type_for = {"image": "image", "mask": "image", "video": "video",
                 "audio": "audio", "file": "image", "vector": "image", "glb": "image"}
+    # 工作流已有提示词字段时不启用「长文本 prompt 键」兜底，避免给落点已正确的工作流
+    # （如 MMH3-文戏/武戏 的 auto_prompt_263_text）额外塞进 MiniMax 中间节点的 prompt。
+    has_prompt_field = any(str(f.get("type")) == "textarea" for f in fields)
+    allow_long_prompt = not has_prompt_field
 
     def _slot_kind(node_id, node):
         """返回该节点应暴露的槽位类型：('media'|'prompt', input_key) 或 None。"""
@@ -710,7 +786,7 @@ def auto_expose_workflow_fields(name):
         title = (node.get("_meta") or {}).get("title") or class_type
         inputs = node.get("inputs") if isinstance(node.get("inputs"), dict) else {}
         for key, value in inputs.items():
-            if _is_prompt_slot(class_type, title, key, value):
+            if _is_prompt_slot(class_type, title, key, value, allow_long_prompt):
                 return ("prompt", str(key))
         return None
 
@@ -806,11 +882,35 @@ def auto_expose_media_fields(name):
     return auto_expose_workflow_fields(name)
 
 
+def _merge_modes(default_modes, modes):
+    """导入时保存的节点状态先铺底，画布上的显式开关覆盖它。
+
+    多流工作流（如 Krea）里有几条流在文件里就是 bypass 的，不同步下发会被当成全跑。
+    """
+    merged = {}
+    if isinstance(default_modes, dict):
+        for node_id, raw_mode in default_modes.items():
+            try:
+                value = int(raw_mode)
+            except (TypeError, ValueError):
+                continue
+            if value == 4:
+                merged[str(node_id)] = "bypass"
+            elif value == 2:
+                merged[str(node_id)] = "mute"
+    if isinstance(modes, dict):
+        for node_id, value in modes.items():
+            if value:
+                merged[str(node_id)] = value
+    return merged or None
+
+
 def build_comfy_workflow_prompt(name, payload):
     """按 payload 构造最终要提交给 ComfyUI 的 prompt（字段覆盖 / 节点开关编译都在这里）。"""
     record = _r_read_workflow_record(name)
     config = payload.get("config") if isinstance(payload.get("config"), dict) else record.get("config")
-    modes = payload.get("modes") if isinstance(payload.get("modes"), dict) else None
+    modes = _merge_modes(config.get("default_modes") if isinstance(config, dict) else None,
+                         payload.get("modes") if isinstance(payload.get("modes"), dict) else None)
     if modes:
         # 画布生成节点传来的节点开关（bypass / mute），交给编译器改写整张图。
         # 这一步是必需的：ComfyUI 的 /prompt 不认识 mode 字段，bypass 得自己算。

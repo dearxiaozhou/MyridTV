@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-studio-scale="off">
 <head>
-    <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
+    <link rel="stylesheet" href="/static/css/design-tokens.css?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>工作流设置</title>
@@ -33,12 +33,12 @@
     </script>
     <script src="/static/vendor/js/tailwindcss-cdn.js?v=2026.06.21"></script>
     <script src="/static/vendor/js/lucide.js?v=2026.06.21"></script>
-    <script src="/static/js/theme.js?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8"></script>
-    <script src="/static/js/i18n.js?v=2026.10.25.btn-theme8"></script>
-    <link rel="stylesheet" href="/static/css/theme.css?cb=interaction-audit-v0105c&v=2026.10.25.btn-theme8">
-    <link rel="stylesheet" href="/static/css/comfyui-settings.css?v=2026.10.25.btn-theme8">
+    <script src="/static/js/theme.js?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8"></script>
+    <script src="/static/js/i18n.js?v=2026.12.08.tela-crf8"></script>
+    <link rel="stylesheet" href="/static/css/theme.css?cb=interaction-audit-v0105c&v=2026.12.08.tela-crf8">
+    <link rel="stylesheet" href="/static/css/comfyui-settings.css?v=2026.12.08.tela-crf8">
 <link rel="stylesheet" href="/static/css/light-theme-trial.css?v=interaction-audit-v0105c">
-<link rel="stylesheet" href="/static/css/canvas-interaction-style.css?cb=card-hover-seven-v01317&v=2026.10.25.btn-theme8">
+<link rel="stylesheet" href="/static/css/canvas-interaction-style.css?cb=card-hover-seven-v01317&v=2026.12.08.tela-crf8">
 </head>
 <body>
     <div class="page">
@@ -54,18 +54,30 @@
             <div class="layout">
                 <aside class="sidebar">
                     <div class="side-card workflow-panel workflow-panel-comfy">
-                        <div class="side-title">ComfyUI 本地路径</div>
-                        <div id="comfyInstancesList" style="display:flex;flex-direction:column;gap:6px"></div>
-                        <div class="example-hint" title="运行工作流时若 ComfyUI 未启动，软件会按此目录自动拉起并继续任务（默认连接 127.0.0.1:8188）" style="font-size:10.5px;color:var(--faint);line-height:1.5;font-weight:600">示例：D:\ComfyUI</div>
-                        <div style="display:flex;gap:6px">
-                            <button class="upload-btn" type="button" onclick="saveComfyInstances()" style="flex:1;border-style:solid;background:var(--panel);color:var(--text);border-color:var(--text)">
-                                <i data-lucide="save" class="w-3.5 h-3.5"></i><span>保存</span>
+                        <div class="side-title">ComfyUI 安装位置</div>
+                        <div id="comfyPathStatus" class="comfy-path-status"><span class="cps-dot"></span><span class="cps-text">正在检测安装目录…</span></div>
+                        <div id="comfyRunStatus" class="comfy-run-status" aria-live="polite">
+                            <span class="crs-dot wait"></span>
+                            <span class="crs-text">正在检查 Comfy 是否在跑…</span>
+                            <button type="button" id="comfyStartBtn" class="comfy-start-btn" style="display:none" onclick="startComfyFromSettings()">启动</button>
+                        </div>
+                        <div class="comfy-path-actions">
+                            <button class="upload-btn" type="button" onclick="autoDetectComfy()" title="自动扫描各盘符常见位置，并检查正在运行的 ComfyUI 进程">
+                                <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i><span>自动查找</span>
+                            </button>
+                            <button class="upload-btn" type="button" onclick="pickComfyDir()" title="手动选一次 ComfyUI 安装目录（含 main.py 或 user 文件夹那一层）">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>选择文件夹</span>
                             </button>
                         </div>
-                                            </div>
+                        <div id="comfyDetectList" class="comfy-local-list" style="display:none"></div>
+                    </div>
 
                     <div class="side-card workflow-panel workflow-panel-comfy">
                         <div class="side-title" data-i18n="comfy.workflowList">工作流列表</div>
+                        <button class="upload-btn" type="button" onclick="openComfyLocalPicker()" title="直接列出本机 ComfyUI 里的工作流（含组与真实布局），点开就在右侧看到那张图">
+                            <i data-lucide="folder-search" class="w-3.5 h-3.5"></i><span>ComfyUI 工作流</span>
+                        </button>
+                        <div id="comfyLocalList" class="comfy-local-list" style="display:none"></div>
                         <div id="workflowList" class="workflow-list"></div>
                         <button class="upload-btn" type="button" onclick="document.getElementById('uploadInput').click()">
                             <i data-lucide="upload" class="w-3.5 h-3.5"></i><span data-i18n="comfy.uploadWorkflow">上传工作流</span>
@@ -161,6 +173,6 @@
         <img id="imageLightboxImg" src="" alt="preview" onclick="event.stopPropagation()">
     </div>
 
-    <script src="/static/js/comfyui-settings.js?v=2026.10.25.btn-theme8"></script>
+    <script src="/static/js/comfyui-settings.js?v=2026.12.08.tela-crf8"></script>
 </body>
 </html>

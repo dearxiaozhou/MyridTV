@@ -250,6 +250,21 @@
         button.setAttribute('aria-label', select.getAttribute('aria-label') || select.title || defaultLabels[kind] || '选项');
         button.innerHTML = '<span class="shared-native-select-label"></span><svg class="shared-native-select-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 
+        /* 2026-11-21 老王：API 设置里的「协议选择」不要按钮式的悬停/选中高亮。
+           外框统一由 .protocol-selector-wrap 自己画（1px 中性边 + 深底），
+           触发器只留文字和箭头。全局 `@layer studio-interaction` 里
+           `:is(button,…):not(...)…:hover` 那串选择器特异性极高，普通 CSS 压不住，
+           只能用 inline !important 钉死；否则悬停时会亮成青色的「已选中按钮」。 */
+        if (kind === 'protocol') {
+            /* 触发器「完全透明」：边框、底色、悬停高亮全部交给外层 .protocol-selector-wrap 一层画完。
+               否则会出现「框里套一个高亮块」的两层观感（2026-11-21 老王：要跟旁边按钮一样是单层）。 */
+            button.style.setProperty('background', 'transparent', 'important');
+            button.style.setProperty('background-image', 'none', 'important');
+            button.style.setProperty('border', '0', 'important');
+            button.style.setProperty('box-shadow', 'none', 'important');
+            button.style.setProperty('outline', '0', 'important');
+        }
+
         const label = button.querySelector('.shared-native-select-label');
         const state = { select, wrapper, button, label, menu: null, activeIndex: -1, frame: 0 };
         select.dataset.sharedSelectEnhanced = 'true';

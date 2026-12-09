@@ -746,7 +746,11 @@ $stagedPythonDir = Join-Path $StageDir 'python'
 Copy-PythonRuntime -RuntimeSource $PythonDir -RuntimeDest $stagedPythonDir
 Install-PythonRuntimePackage -RuntimeSource $PythonDir -RuntimeDest $stagedPythonDir -Packages @('websockets>=13,<17', 'ecdsa>=0.19,<1')
 Remove-StageLegacySensitiveFiles -TargetStageDir $StageDir
-Sanitize-RunningHubCatalog -TargetStageDir $StageDir
+# Sanitize-RunningHubCatalog -TargetStageDir $StageDir
+# 2026-12-09：此函数会把一份 V0.10.9 时代的硬编码模型清单（seedream/rhart/doubao 共 9 条）
+# 写进发布包，覆盖掉源码里已经清空的干净配置，导致新装用户看到一堆残留模型。
+# 源码 _internal/static/runninghub/api_providers.json 的模型列表已是空数组，直接沿用即可。
+# 保留函数体备查，暂不调用。
 Test-StagedPythonRuntime -TargetStageDir $StageDir
 Remove-StageAuthorTraces -TargetStageDir $StageDir
 Assert-ReleasePrivacy -TargetStageDir $StageDir
