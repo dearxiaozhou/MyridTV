@@ -1,0 +1,511 @@
+{
+  "title": "MM-IMAGE文生图+图像编辑",
+  "fields": [
+    {
+      "id": "auto_image_19",
+      "node": "19",
+      "input": "image",
+      "name": "LoadImage #19",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_31",
+      "node": "31",
+      "input": "image",
+      "name": "LoadImage #31",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_32",
+      "node": "32",
+      "input": "image",
+      "name": "LoadImage #32",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_33",
+      "node": "33",
+      "input": "image",
+      "name": "LoadImage #33",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_34",
+      "node": "34",
+      "input": "image",
+      "name": "LoadImage #34",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_35",
+      "node": "35",
+      "input": "image",
+      "name": "LoadImage #35",
+      "type": "image",
+      "options": []
+    }
+  ],
+  "mini_cards": {
+    "prompt": {
+      "x": 24,
+      "y": 30
+    },
+    "image": {
+      "x": 24,
+      "y": 210
+    },
+    "custom": {
+      "x": 280,
+      "y": 78
+    },
+    "output": {
+      "x": 540,
+      "y": 120
+    },
+    "__test_nodes": [
+      {
+        "id": "comfy_1",
+        "type": "comfy",
+        "x": 330,
+        "y": 150
+      },
+      {
+        "id": "output_1",
+        "type": "output",
+        "x": 670,
+        "y": 190
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "g0",
+      "name": "加载大模型",
+      "nodes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g1",
+      "name": "1.文生图",
+      "nodes": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        36,
+        41
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g2",
+      "name": "2.多图编辑（1–6）",
+      "nodes": [
+        19,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "default": "on"
+    }
+  ],
+  "default_modes": {
+    "3": 0,
+    "5": 0,
+    "7": 0,
+    "12": 0,
+    "13": 0,
+    "15": 0,
+    "17": 0,
+    "18": 0,
+    "19": 0,
+    "24": 0,
+    "25": 0,
+    "27": 0,
+    "29": 0,
+    "30": 0,
+    "31": 0,
+    "32": 0,
+    "33": 0,
+    "34": 0,
+    "35": 0,
+    "36": 0,
+    "40": 0,
+    "41": 0
+  },
+  "ui_graph": {
+    "nodes": [
+      {
+        "id": "3",
+        "type": "UNETLoader",
+        "title": "",
+        "pos": [
+          -590,
+          110
+        ],
+        "size": [
+          430,
+          110
+        ],
+        "mode": 0
+      },
+      {
+        "id": "5",
+        "type": "CLIPLoader",
+        "title": "",
+        "pos": [
+          -590,
+          260
+        ],
+        "size": [
+          440,
+          110
+        ],
+        "mode": 0
+      },
+      {
+        "id": "7",
+        "type": "VAELoader",
+        "title": "",
+        "pos": [
+          -590,
+          420
+        ],
+        "size": [
+          430,
+          90
+        ],
+        "mode": 0
+      },
+      {
+        "id": "12",
+        "type": "MiniMaxH3ImageConditioning",
+        "title": "",
+        "pos": [
+          430,
+          110
+        ],
+        "size": [
+          520,
+          450
+        ],
+        "mode": 0
+      },
+      {
+        "id": "13",
+        "type": "ConditioningZeroOut",
+        "title": "",
+        "pos": [
+          1030,
+          170
+        ],
+        "size": [
+          280,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "15",
+        "type": "KSampler",
+        "title": "",
+        "pos": [
+          1140,
+          120
+        ],
+        "size": [
+          310,
+          480
+        ],
+        "mode": 0
+      },
+      {
+        "id": "17",
+        "type": "VAEDecode",
+        "title": "",
+        "pos": [
+          1470,
+          120
+        ],
+        "size": [
+          260,
+          100
+        ],
+        "mode": 0
+      },
+      {
+        "id": "18",
+        "type": "SaveImage",
+        "title": "",
+        "pos": [
+          2170,
+          120
+        ],
+        "size": [
+          710,
+          520
+        ],
+        "mode": 0
+      },
+      {
+        "id": "19",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          80,
+          810
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "24",
+        "type": "MiniMaxH3ImageConditioning",
+        "title": "",
+        "pos": [
+          1540,
+          810
+        ],
+        "size": [
+          610,
+          550
+        ],
+        "mode": 0
+      },
+      {
+        "id": "25",
+        "type": "ConditioningZeroOut",
+        "title": "",
+        "pos": [
+          2130,
+          900
+        ],
+        "size": [
+          290,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "27",
+        "type": "KSampler",
+        "title": "",
+        "pos": [
+          2260,
+          810
+        ],
+        "size": [
+          320,
+          480
+        ],
+        "mode": 0
+      },
+      {
+        "id": "29",
+        "type": "VAEDecode",
+        "title": "",
+        "pos": [
+          2590,
+          820
+        ],
+        "size": [
+          260,
+          100
+        ],
+        "mode": 0
+      },
+      {
+        "id": "30",
+        "type": "SaveImage",
+        "title": "",
+        "pos": [
+          2870,
+          820
+        ],
+        "size": [
+          990,
+          740
+        ],
+        "mode": 0
+      },
+      {
+        "id": "31",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          460,
+          810
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "32",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          830,
+          800
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "33",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          80,
+          1300
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "34",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          460,
+          1300
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "35",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          840,
+          1300
+        ],
+        "size": [
+          330,
+          380
+        ],
+        "mode": 0
+      },
+      {
+        "id": "36",
+        "type": "ResolutionSelector",
+        "title": "",
+        "pos": [
+          60,
+          420
+        ],
+        "size": [
+          320,
+          150
+        ],
+        "mode": 0
+      },
+      {
+        "id": "40",
+        "type": "ResolutionSelector",
+        "title": "",
+        "pos": [
+          1200,
+          980
+        ],
+        "size": [
+          320,
+          150
+        ],
+        "mode": 0
+      },
+      {
+        "id": "41",
+        "type": "PhotoShakeNode",
+        "title": "",
+        "pos": [
+          1800,
+          140
+        ],
+        "size": [
+          290,
+          130
+        ],
+        "mode": 0
+      }
+    ],
+    "groups": [
+      {
+        "name": "加载大模型",
+        "bounding": [
+          -610,
+          30,
+          590.7,
+          505.9
+        ]
+      },
+      {
+        "name": "1.文生图",
+        "bounding": [
+          30,
+          30,
+          2870,
+          650
+        ]
+      },
+      {
+        "name": "2.多图编辑（1–6）",
+        "bounding": [
+          30,
+          690,
+          3895.8,
+          1051.7
+        ]
+      }
+    ]
+  },
+  "imported_from": "F:/ComfyUI/ComfyUI/user/default/workflows/【MM-IMAGE】文生图+图像编辑.json",
+  "import_warnings": [
+    "节点36(ResolutionSelector) 输入 preview 需要 object_info 才能对齐",
+    "节点40(ResolutionSelector) 输入 preview 需要 object_info 才能对齐"
+  ]
+}

@@ -1,0 +1,665 @@
+{
+  "200": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "199",
+        0
+      ]
+    }
+  },
+  "201": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "203": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "202",
+        0
+      ],
+      "vae": [
+        "201",
+        0
+      ]
+    }
+  },
+  "216": {
+    "class_type": "ConditioningKrea2Rebalance",
+    "inputs": {
+      "conditioning": [
+        "199",
+        0
+      ],
+      "preset": "balanced",
+      "per_layer_weights": "1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.5, 5.0, 1.1, 4.0, 1.0",
+      "multiplier": 1,
+      "renormalize": true
+    }
+  },
+  "211": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "210",
+        0
+      ],
+      "lora_name": "krea2-Cc-MJ-风格滤镜.safetensors",
+      "strength_model": 0.6000000000000001
+    }
+  },
+  "210": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "207",
+        0
+      ],
+      "lora_name": "krea2-Cc-MJ-影视柔光.safetensors",
+      "strength_model": 0.5500000000000002
+    }
+  },
+  "209": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "215",
+        0
+      ],
+      "lora_name": "Krea_2_zidiusArt_Melancholy.safetensors",
+      "strength_model": 0.6000000000000001
+    }
+  },
+  "519": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "518",
+        0
+      ],
+      "vae": [
+        "517",
+        0
+      ]
+    }
+  },
+  "516": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": [
+        "515",
+        0
+      ],
+      "height": [
+        "515",
+        1
+      ],
+      "batch_size": 1
+    }
+  },
+  "513": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "512",
+        0
+      ],
+      "text": [
+        "714",
+        0
+      ]
+    }
+  },
+  "505": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 3
+    }
+  },
+  "517": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "518": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "800",
+        0
+      ],
+      "positive": [
+        "513",
+        0
+      ],
+      "negative": [
+        "514",
+        0
+      ],
+      "latent_image": [
+        "516",
+        0
+      ],
+      "seed": 134554079439447,
+      "steps": [
+        "502",
+        0
+      ],
+      "cfg": [
+        "505",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1
+    }
+  },
+  "770": {
+    "class_type": "TTP_Image_Assy",
+    "inputs": {
+      "tiles": [
+        "779",
+        0
+      ],
+      "positions": [
+        "771",
+        1
+      ],
+      "original_size": [
+        "771",
+        2
+      ],
+      "grid_size": [
+        "771",
+        3
+      ],
+      "padding": 256
+    }
+  },
+  "771": {
+    "class_type": "TTP_Image_Tile_Batch",
+    "inputs": {
+      "image": [
+        "769",
+        0
+      ],
+      "tile_width": [
+        "772",
+        0
+      ],
+      "tile_height": [
+        "772",
+        1
+      ]
+    }
+  },
+  "772": {
+    "class_type": "TTP_Tile_image_size",
+    "inputs": {
+      "image": [
+        "778",
+        0
+      ],
+      "width_factor": 3,
+      "height_factor": 3,
+      "overlap_rate": 0.3
+    }
+  },
+  "773": {
+    "class_type": "easy imageSize",
+    "inputs": {
+      "image": [
+        "771",
+        0
+      ]
+    }
+  },
+  "775": {
+    "class_type": "SeedVR2VideoUpscaler",
+    "inputs": {
+      "image": [
+        "777",
+        0
+      ],
+      "dit": [
+        "781",
+        0
+      ],
+      "vae": [
+        "780",
+        0
+      ],
+      "seed": 1666955941,
+      "resolution": 1080,
+      "max_resolution": 1920,
+      "batch_size": 1,
+      "uniform_batch_size": false,
+      "color_correction": "none",
+      "temporal_overlap": 0,
+      "prepend_frames": 0,
+      "input_noise_scale": 0,
+      "latent_noise_scale": 0,
+      "offload_device": "cpu",
+      "enable_debug": true
+    }
+  },
+  "777": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "771",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": 0.25
+    }
+  },
+  "778": {
+    "class_type": "ImageResize+",
+    "inputs": {
+      "image": [
+        "769",
+        0
+      ],
+      "width": [
+        "774",
+        0
+      ],
+      "height": [
+        "774",
+        1
+      ],
+      "interpolation": "lanczos",
+      "method": "stretch",
+      "condition": "always",
+      "multiple_of": 8
+    }
+  },
+  "779": {
+    "class_type": "ImageResize+",
+    "inputs": {
+      "image": [
+        "775",
+        0
+      ],
+      "width": [
+        "773",
+        0
+      ],
+      "height": [
+        "773",
+        1
+      ],
+      "interpolation": "lanczos",
+      "method": "stretch",
+      "condition": "always",
+      "multiple_of": 8
+    }
+  },
+  "780": {
+    "class_type": "SeedVR2LoadVAEModel",
+    "inputs": {
+      "model": "ema_vae_fp16.safetensors",
+      "device": "cuda:0",
+      "encode_tiled": true,
+      "encode_tile_size": 768,
+      "encode_tile_overlap": 192,
+      "decode_tiled": true,
+      "decode_tile_size": 768,
+      "decode_tile_overlap": 192,
+      "tile_debug": "false",
+      "offload_device": "cpu",
+      "cache_model": false
+    }
+  },
+  "787": {
+    "class_type": "Any Switch (rgthree)",
+    "inputs": {
+      "any_01": [
+        "519",
+        0
+      ],
+      "any_02": [
+        "236",
+        0
+      ]
+    }
+  },
+  "769": {
+    "class_type": "ImageScaleBy",
+    "inputs": {
+      "image": [
+        "787",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "scale_by": 2.0000000000000004
+    }
+  },
+  "774": {
+    "class_type": "easy imageSize",
+    "inputs": {
+      "image": [
+        "769",
+        0
+      ]
+    }
+  },
+  "790": {
+    "class_type": "Any Switch (rgthree)",
+    "inputs": {
+      "any_01": [
+        "519",
+        0
+      ],
+      "any_02": [
+        "236",
+        0
+      ]
+    }
+  },
+  "776": {
+    "class_type": "Image Comparer (rgthree)",
+    "inputs": {
+      "image_a": [
+        "790",
+        0
+      ],
+      "image_b": [
+        "770",
+        0
+      ]
+    }
+  },
+  "782": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "770",
+        0
+      ],
+      "filename_prefix": "【屿僳】终版"
+    }
+  },
+  "508": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "509": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "508",
+        0
+      ],
+      "shift": 5,
+      "sampling": "flow"
+    }
+  },
+  "202": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "211",
+        0
+      ],
+      "positive": [
+        "216",
+        0
+      ],
+      "negative": [
+        "200",
+        0
+      ],
+      "latent_image": [
+        "801",
+        0
+      ],
+      "seed": 318006839500504,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1
+    }
+  },
+  "520": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "519",
+        0
+      ],
+      "filename_prefix": "MOSS_01_SFT"
+    }
+  },
+  "800": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "799",
+        0
+      ],
+      "lora_name": "TJFilmMoss_V1.safetensors",
+      "strength_model": 0.7000000000000002
+    }
+  },
+  "799": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "509",
+        0
+      ],
+      "lora_name": "feverdream-epoch-07.safetensors",
+      "strength_model": 0.7000000000000002
+    }
+  },
+  "515": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 4,
+      "multiple": 16
+    }
+  },
+  "199": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "197",
+        0
+      ],
+      "text": [
+        "714",
+        0
+      ]
+    }
+  },
+  "231": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "512",
+        0
+      ],
+      "text": [
+        "714",
+        0
+      ]
+    }
+  },
+  "233": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "203",
+        0
+      ],
+      "vae": [
+        "517",
+        0
+      ]
+    }
+  },
+  "235": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "800",
+        0
+      ],
+      "positive": [
+        "231",
+        0
+      ],
+      "negative": [
+        "232",
+        0
+      ],
+      "latent_image": [
+        "233",
+        0
+      ],
+      "seed": 42,
+      "steps": 25,
+      "cfg": 2.5,
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "denoise": 0.3600000000000001
+    }
+  },
+  "236": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "235",
+        0
+      ],
+      "vae": [
+        "517",
+        0
+      ]
+    }
+  },
+  "237": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "236",
+        0
+      ],
+      "filename_prefix": "Krea2_plus_MOSS/final_fixed_native_sampling"
+    }
+  },
+  "502": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 35
+    }
+  },
+  "714": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "3D 渲染 / 数字绘景混合，非手绘、非二次元平涂；表面有次表面散射和物理 PBR 质感\n明显游戏 CG / 虚拟制片美学：Cinematic 相机、浅景深前景虚化石板。\n【空场景】广角中远景：山中废弃宗门练功院——低机位平视，圆形青灰石练功台占画面中下部，素面石板拼接、干燥哑光，风化刻痕与崩角可辨，板缝嵌干土碎屑与斑块状干苔（边缘枯黄过渡）；台面散落细碎砂砾、枯黄卷叶成簇堆在背风处，几块后山崩落的整块山岩（断裂面锐利、局部覆薄苔）；远处山脚两间屋顶大面积塌缺的破败弟子房，瓦缺露椽、墙体开裂；一段残破院墙、几根长苔断纹石柱；一侧古树横干斜出，树皮深沟纵裂；背后高山裸岩与密林，薄雾缠山腰。画面中没有任何人物。光线：阴天柔和散射光自左上方，暗部保留细节不死黑；严禁太阳本体、云隙光柱、丁达尔光束、云海主体天空，天空仅一线冷灰白。主色调：冷青灰蓝（teal-slate），低饱和、高对比、高光偏白紫，暗部压到近黑但不死，带轻微蓝噪颗粒。"
+    }
+  },
+  "801": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": [
+        "515",
+        0
+      ],
+      "height": [
+        "515",
+        1
+      ],
+      "batch_size": 1
+    }
+  },
+  "197": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    }
+  },
+  "781": {
+    "class_type": "SeedVR2LoadDiTModel",
+    "inputs": {
+      "model": "seedvr2_ema_7b-Q8_K_M.gguf",
+      "device": "cuda:0",
+      "blocks_to_swap": 0,
+      "swap_io_components": false,
+      "offload_device": "none",
+      "cache_model": false,
+      "attention_mode": "sdpa"
+    }
+  },
+  "512": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3.5_9b_int8_convrot.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    }
+  },
+  "206": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "209",
+        0
+      ],
+      "lora_name": "krea2-Cc-MJ-影视柔光（权重0.8-1.2人物柔光滤镜，史诗场景都可以出）.safetensors",
+      "strength_model": 0.9000000000000001
+    }
+  },
+  "207": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "206",
+        0
+      ],
+      "lora_name": "realism_engine_krea2_v3.1.safetensors",
+      "strength_model": 0.5000000000000001
+    }
+  },
+  "215": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "232": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "512",
+        0
+      ],
+      "text": ""
+    }
+  },
+  "514": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "512",
+        0
+      ],
+      "text": ""
+    }
+  }
+}

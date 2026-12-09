@@ -5,7 +5,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(r"D:\APP\MyridTV")
+# 仓库根按本文件位置推导，避免写死本机 D:\APP\MyridTV（CI clone 无此路径）。
+ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "_internal" / "static" / "js" / "short-drama-assets.js"
 HTML = ROOT / "_internal" / "static" / "short-drama.html"
 CFG = ROOT / "_internal" / "workflows" / "custom" / "H3-通用-8步.config.json"

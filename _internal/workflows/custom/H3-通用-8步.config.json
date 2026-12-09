@@ -1,0 +1,1031 @@
+{
+  "title": "H3-通用-8步",
+  "fields": [
+    {
+      "id": "auto_prompt_263_text",
+      "node": "263",
+      "input": "text",
+      "name": "Text",
+      "type": "textarea",
+      "default": "图1为父亲，图2为医生，图3为病房。夜间病房，父亲坐在画面左侧，医生站在右侧。写实电影画面，普通话对白，无字幕，无背景音乐。\n\n0—4秒：父亲肩后过肩近景，前景仅见父亲肩膀，画面主体是站立的医生。医生说：“有个好消息。”\n4—7秒：硬切父亲面部特写。父亲抬眼问：“真的？”\n7—10秒：硬切双人近景。医生站着点头，说：“嗯。”父亲微笑。",
+      "options": []
+    },
+    {
+      "id": "auto_image_43",
+      "node": "43",
+      "input": "image",
+      "name": "LoadImage #43",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_49",
+      "node": "49",
+      "input": "image",
+      "name": "LoadImage #49",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_50",
+      "node": "50",
+      "input": "image",
+      "name": "LoadImage #50",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_audio_14",
+      "node": "14",
+      "input": "audio",
+      "name": "LoadAudio #14",
+      "type": "audio",
+      "options": []
+    },
+    {
+      "id": "auto_audio_15",
+      "node": "15",
+      "input": "audio",
+      "name": "LoadAudio #15",
+      "type": "audio",
+      "options": []
+    },
+    {
+      "id": "auto_video_25",
+      "node": "25",
+      "input": "video",
+      "name": "VHS_LoadVideo",
+      "type": "video",
+      "options": []
+    },
+    {
+      "id": "auto_image_51",
+      "node": "51",
+      "input": "image",
+      "name": "LoadImage #51",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_19",
+      "node": "19",
+      "input": "image",
+      "name": "LoadImage #19",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "auto_image_23",
+      "node": "23",
+      "input": "image",
+      "name": "LoadImage #23",
+      "type": "image",
+      "options": []
+    },
+    {
+      "id": "f_1wlpiu81",
+      "node": "397",
+      "input": "transition_step",
+      "name": "二采步数",
+      "type": "number",
+      "default": 6,
+      "options": [],
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "random_enabled": false
+    },
+    {
+      "id": "f_1nq7ocln",
+      "node": "261",
+      "input": "steps",
+      "name": "采样步数",
+      "type": "number",
+      "default": 12,
+      "options": [],
+      "min": 0,
+      "max": 24,
+      "step": 1,
+      "random_enabled": false
+    },
+    {
+      "id": "f_w3ojvz1k",
+      "node": "259",
+      "input": "value",
+      "name": "时长",
+      "type": "number",
+      "default": 10,
+      "options": [],
+      "min": 3,
+      "max": 15,
+      "step": 1,
+      "random_enabled": false
+    },
+    {
+      "id": "f_1t8k3n41",
+      "node": "252",
+      "input": "megapixels",
+      "name": "分辨率",
+      "type": "number",
+      "default": 0.8,
+      "options": [],
+      "min": 0.4,
+      "max": 2,
+      "step": 0.1,
+      "random_enabled": false
+    },
+    {
+      "id": "f_xc90c810",
+      "node": "252",
+      "input": "aspect_ratio",
+      "name": "视频比例",
+      "type": "text",
+      "default": "16:9 (Widescreen)",
+      "options": []
+    }
+  ],
+  "mini_cards": {
+    "prompt": {
+      "x": 24,
+      "y": 30
+    },
+    "image": {
+      "x": 24,
+      "y": 210
+    },
+    "custom": {
+      "x": 280,
+      "y": 78
+    },
+    "output": {
+      "x": 540,
+      "y": 120
+    },
+    "__test_nodes": [
+      {
+        "id": "prompt_1795788742002_0_h2t",
+        "type": "prompt",
+        "x": 36,
+        "y": 96,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_0_f96",
+        "type": "image",
+        "x": 42,
+        "y": 286,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_1_ikb",
+        "type": "image",
+        "x": 68,
+        "y": 338,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_2_ik1",
+        "type": "image",
+        "x": 94,
+        "y": 390,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_3_ynv",
+        "type": "image",
+        "x": 120,
+        "y": 442,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_4_8md",
+        "type": "image",
+        "x": 146,
+        "y": 494,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "image_1795788742002_5_tcn",
+        "type": "image",
+        "x": 172,
+        "y": 546,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "video_1795788742002_0_kb1",
+        "type": "video",
+        "x": 42,
+        "y": 456,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "audio_1795788742002_0_pcy",
+        "type": "audio",
+        "x": 42,
+        "y": 626,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "audio_1795788742002_1_uut",
+        "type": "audio",
+        "x": 68,
+        "y": 678,
+        "text": "",
+        "url": "",
+        "value": "",
+        "name": ""
+      },
+      {
+        "id": "comfy_1",
+        "type": "comfy",
+        "x": 330,
+        "y": 150
+      },
+      {
+        "id": "output_1",
+        "type": "output",
+        "x": 670,
+        "y": 190
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "g0",
+      "name": "模型加载区",
+      "nodes": [
+        36,
+        37,
+        40,
+        35,
+        1,
+        331,
+        329,
+        330,
+        192,
+        38,
+        332,
+        333,
+        53,
+        39
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g1",
+      "name": "参考音频1",
+      "nodes": [
+        14,
+        10
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g2",
+      "name": "参考视频1",
+      "nodes": [
+        25,
+        11
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g3",
+      "name": "参考图像1",
+      "nodes": [
+        5,
+        19
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g4",
+      "name": "参考图像2",
+      "nodes": [
+        6,
+        23
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g5",
+      "name": "参考图像3",
+      "nodes": [
+        7,
+        43
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g6",
+      "name": "参考音频2",
+      "nodes": [
+        15,
+        9
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g7",
+      "name": "参考图像4",
+      "nodes": [
+        49,
+        17
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g8",
+      "name": "参考图像5",
+      "nodes": [
+        20,
+        50
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g9",
+      "name": "参考图像6",
+      "nodes": [
+        22,
+        51
+      ],
+      "default": "on"
+    },
+    {
+      "id": "g10",
+      "name": "视频采样区",
+      "nodes": [
+        241,
+        239,
+        240,
+        238,
+        237,
+        250,
+        327,
+        221,
+        255,
+        251,
+        248,
+        246,
+        253,
+        389,
+        254,
+        390,
+        244,
+        243,
+        242,
+        220,
+        328,
+        236,
+        231,
+        229,
+        230,
+        364,
+        261,
+        397,
+        247,
+        265,
+        259,
+        252,
+        267
+      ],
+      "default": "on"
+    }
+  ],
+  "default_modes": {
+    "14": 0,
+    "15": 0,
+    "19": 0,
+    "23": 0,
+    "25": 0,
+    "36": 0,
+    "37": 0,
+    "38": 0,
+    "43": 0,
+    "49": 0,
+    "50": 0,
+    "51": 0,
+    "53": 0,
+    "192": 0,
+    "250": 0,
+    "252": 0,
+    "253": 0,
+    "254": 0,
+    "255": 0,
+    "259": 0,
+    "261": 0,
+    "263": 0,
+    "265": 0,
+    "307": 0,
+    "308": 0,
+    "309": 0,
+    "328": 0,
+    "329": 0,
+    "331": 0,
+    "332": 0,
+    "333": 0,
+    "364": 0,
+    "397": 0
+  },
+  "ui_graph": {
+    "nodes": [
+      {
+        "id": "36",
+        "type": "VAELoader",
+        "title": "",
+        "pos": [
+          4050,
+          1000
+        ],
+        "size": [
+          430,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "37",
+        "type": "VAELoader",
+        "title": "",
+        "pos": [
+          4050,
+          1110
+        ],
+        "size": [
+          430,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "331",
+        "type": "ModelAttentionBackend",
+        "title": "",
+        "pos": [
+          5060,
+          710
+        ],
+        "size": [
+          220,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "329",
+        "type": "ModelPreviewOverrideKJ",
+        "title": "",
+        "pos": [
+          5570,
+          650
+        ],
+        "size": [
+          260,
+          480
+        ],
+        "mode": 0
+      },
+      {
+        "id": "250",
+        "type": "ComfyMathExpression",
+        "title": "",
+        "pos": [
+          4230,
+          2010
+        ],
+        "size": [
+          210,
+          130
+        ],
+        "mode": 0
+      },
+      {
+        "id": "192",
+        "type": "UNETLoader",
+        "title": "",
+        "pos": [
+          4050,
+          700
+        ],
+        "size": [
+          440,
+          90
+        ],
+        "mode": 0
+      },
+      {
+        "id": "38",
+        "type": "CLIPLoader",
+        "title": "",
+        "pos": [
+          4050,
+          840
+        ],
+        "size": [
+          440,
+          110
+        ],
+        "mode": 0
+      },
+      {
+        "id": "332",
+        "type": "BlockSparseAttention",
+        "title": "",
+        "pos": [
+          5060,
+          830
+        ],
+        "size": [
+          210,
+          250
+        ],
+        "mode": 0
+      },
+      {
+        "id": "333",
+        "type": "MiniMaxH3SigmaShift",
+        "title": "",
+        "pos": [
+          5290,
+          710
+        ],
+        "size": [
+          210,
+          90
+        ],
+        "mode": 0
+      },
+      {
+        "id": "255",
+        "type": "KSamplerSelect",
+        "title": "",
+        "pos": [
+          4550,
+          1480
+        ],
+        "size": [
+          210,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "53",
+        "type": "LoraLoaderModelOnly",
+        "title": "",
+        "pos": [
+          4630,
+          700
+        ],
+        "size": [
+          370,
+          90
+        ],
+        "mode": 0
+      },
+      {
+        "id": "43",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          3380,
+          670
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "49",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          2090,
+          1430
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "50",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          2730,
+          1430
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "14",
+        "type": "LoadAudio",
+        "title": "",
+        "pos": [
+          2910,
+          2200
+        ],
+        "size": [
+          480,
+          140
+        ],
+        "mode": 0
+      },
+      {
+        "id": "15",
+        "type": "LoadAudio",
+        "title": "",
+        "pos": [
+          2910,
+          2490
+        ],
+        "size": [
+          470,
+          140
+        ],
+        "mode": 0
+      },
+      {
+        "id": "309",
+        "type": "忽略多组孤海",
+        "title": "",
+        "pos": [
+          2530,
+          2680
+        ],
+        "size": [
+          350,
+          170
+        ],
+        "mode": 0
+      },
+      {
+        "id": "25",
+        "type": "VHS_LoadVideo",
+        "title": "",
+        "pos": [
+          3570,
+          2210
+        ],
+        "size": [
+          280,
+          770
+        ],
+        "mode": 0
+      },
+      {
+        "id": "253",
+        "type": "VAEDecode",
+        "title": "",
+        "pos": [
+          5230,
+          1250
+        ],
+        "size": [
+          170,
+          50
+        ],
+        "mode": 0
+      },
+      {
+        "id": "254",
+        "type": "VAEDecodeAudio",
+        "title": "",
+        "pos": [
+          5240,
+          1340
+        ],
+        "size": [
+          170,
+          50
+        ],
+        "mode": 0
+      },
+      {
+        "id": "51",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          3400,
+          1420
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "328",
+        "type": "ConditioningZeroOut",
+        "title": "",
+        "pos": [
+          4610,
+          1340
+        ],
+        "size": [
+          140,
+          30
+        ],
+        "mode": 0
+      },
+      {
+        "id": "364",
+        "type": "VHS_VideoCombine",
+        "title": "",
+        "pos": [
+          5540,
+          1260
+        ],
+        "size": [
+          800,
+          779.1
+        ],
+        "mode": 0
+      },
+      {
+        "id": "19",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          2100,
+          670
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "23",
+        "type": "LoadImage",
+        "title": "",
+        "pos": [
+          2750,
+          660
+        ],
+        "size": [
+          470,
+          670
+        ],
+        "mode": 0
+      },
+      {
+        "id": "261",
+        "type": "BasicScheduler",
+        "title": "",
+        "pos": [
+          4560,
+          1620
+        ],
+        "size": [
+          210,
+          110
+        ],
+        "mode": 0
+      },
+      {
+        "id": "397",
+        "type": "SelfLiftH3Sampler",
+        "title": "",
+        "pos": [
+          4790,
+          1260
+        ],
+        "size": [
+          320,
+          440
+        ],
+        "mode": 0
+      },
+      {
+        "id": "308",
+        "type": "忽略多组孤海",
+        "title": "",
+        "pos": [
+          2530,
+          2460
+        ],
+        "size": [
+          350,
+          170
+        ],
+        "mode": 0
+      },
+      {
+        "id": "265",
+        "type": "MiniMaxH3ReferenceToVideo",
+        "title": "",
+        "pos": [
+          4230,
+          1280
+        ],
+        "size": [
+          290,
+          570
+        ],
+        "mode": 0
+      },
+      {
+        "id": "263",
+        "type": "Text",
+        "title": "",
+        "pos": [
+          4030,
+          2290
+        ],
+        "size": [
+          510,
+          610
+        ],
+        "mode": 0
+      },
+      {
+        "id": "259",
+        "type": "PrimitiveFloat",
+        "title": "视频时长（秒）",
+        "pos": [
+          4220,
+          1900
+        ],
+        "size": [
+          260,
+          60
+        ],
+        "mode": 0
+      },
+      {
+        "id": "252",
+        "type": "ResolutionSelector",
+        "title": "",
+        "pos": [
+          4230,
+          2050
+        ],
+        "size": [
+          270,
+          150
+        ],
+        "mode": 0
+      },
+      {
+        "id": "307",
+        "type": "忽略多组孤海",
+        "title": "",
+        "pos": [
+          1700,
+          640
+        ],
+        "size": [
+          350,
+          460
+        ],
+        "mode": 0
+      }
+    ],
+    "groups": [
+      {
+        "name": "模型加载区",
+        "bounding": [
+          4040,
+          590,
+          2124.4,
+          590.1
+        ]
+      },
+      {
+        "name": "参考音频1",
+        "bounding": [
+          2900,
+          2140,
+          627.6,
+          265.7
+        ]
+      },
+      {
+        "name": "参考视频1",
+        "bounding": [
+          3550,
+          2140,
+          421.6,
+          837.5
+        ]
+      },
+      {
+        "name": "参考图像1",
+        "bounding": [
+          2070,
+          590,
+          629.4,
+          749.5
+        ]
+      },
+      {
+        "name": "参考图像2",
+        "bounding": [
+          2720,
+          590,
+          630.8,
+          749.5
+        ]
+      },
+      {
+        "name": "参考图像3",
+        "bounding": [
+          3360,
+          590,
+          626.2,
+          749.5
+        ]
+      },
+      {
+        "name": "参考音频2",
+        "bounding": [
+          2900,
+          2420,
+          627.2,
+          266.8
+        ]
+      },
+      {
+        "name": "参考图像4",
+        "bounding": [
+          2070,
+          1350,
+          628,
+          749.5
+        ]
+      },
+      {
+        "name": "参考图像5",
+        "bounding": [
+          2720,
+          1350,
+          629.5,
+          749.5
+        ]
+      },
+      {
+        "name": "参考图像6",
+        "bounding": [
+          3360,
+          1350,
+          626.1,
+          749.5
+        ]
+      },
+      {
+        "name": "视频采样区",
+        "bounding": [
+          4030,
+          1200,
+          2312.9,
+          1035.4
+        ]
+      }
+    ]
+  },
+  "imported_from": "F:\\ComfyUI\\ComfyUI\\user\\default\\workflows\\H3-通用-8步.json",
+  "import_warnings": [
+    "节点14(LoadAudio) 输入 upload 需要 object_info 才能对齐",
+    "节点15(LoadAudio) 输入 upload 需要 object_info 才能对齐",
+    "节点252(ResolutionSelector) 输入 preview 需要 object_info 才能对齐"
+  ]
+}

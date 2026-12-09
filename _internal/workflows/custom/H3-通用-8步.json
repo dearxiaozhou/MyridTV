@@ -1,0 +1,439 @@
+{
+  "36": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    }
+  },
+  "37": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "331": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "53",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "329": {
+    "class_type": "ModelPreviewOverrideKJ",
+    "inputs": {
+      "model": [
+        "333",
+        0
+      ],
+      "vae": [
+        "36",
+        0
+      ],
+      "max_resolution": 1024,
+      "jpeg_quality": 80,
+      "suppress_default_preview": true,
+      "preview_frames": 1024,
+      "preview_fps": 12,
+      "tiny_vae": "taeh3.safetensors"
+    }
+  },
+  "250": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "values.a": [
+        "259",
+        0
+      ],
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+    }
+  },
+  "192": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "38": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "332": {
+    "class_type": "BlockSparseAttention",
+    "inputs": {
+      "model": [
+        "331",
+        0
+      ],
+      "selection": "sol-attn",
+      "selection.tau": 1.3,
+      "start_percent": 0.2,
+      "end_percent": 1,
+      "dense_blocks": "",
+      "min_tokens": 12288,
+      "extra_tokens": 256,
+      "sink_conditioning": "exact_kv_and_rows",
+      "verbose": true
+    }
+  },
+  "333": {
+    "class_type": "MiniMaxH3SigmaShift",
+    "inputs": {
+      "model": [
+        "332",
+        0
+      ],
+      "shift_video": 12,
+      "shift_audio": 3.0000000000000004
+    }
+  },
+  "255": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "53": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "192",
+        0
+      ],
+      "lora_name": "minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+      "strength_model": 0.8000000000000002
+    }
+  },
+  "43": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "场景｜病房（S01 场景基准）.png",
+      "upload": "image"
+    }
+  },
+  "49": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "男患者角色设定图2.jpg",
+      "upload": "image"
+    }
+  },
+  "50": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "首帧场景4.jpg",
+      "upload": "image"
+    }
+  },
+  "14": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "None",
+      "audioUI": null
+    }
+  },
+  "15": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "None",
+      "audioUI": null
+    }
+  },
+  "309": {
+    "class_type": "忽略多组孤海",
+    "inputs": {}
+  },
+  "25": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "",
+      "force_rate": 0,
+      "custom_width": 0,
+      "custom_height": 0,
+      "frame_load_cap": 0,
+      "skip_first_frames": 0,
+      "select_every_nth": 1,
+      "format": "AnimateDiff",
+      "choose video to upload": "image",
+      "videopreview": {
+        "paused": false,
+        "hidden": false,
+        "params": {
+          "custom_height": 0,
+          "force_rate": 0,
+          "custom_width": 0,
+          "select_every_nth": 1,
+          "frame_load_cap": 0,
+          "skip_first_frames": 0
+        }
+      }
+    }
+  },
+  "253": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "397",
+        0
+      ],
+      "vae": [
+        "36",
+        0
+      ]
+    }
+  },
+  "254": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "397",
+        0
+      ],
+      "vae": [
+        "37",
+        0
+      ]
+    }
+  },
+  "51": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "女医生角色设定图.jpg",
+      "upload": "image"
+    }
+  },
+  "328": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "265",
+        0
+      ]
+    }
+  },
+  "364": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "253",
+        0
+      ],
+      "audio": [
+        "254",
+        0
+      ],
+      "frame_rate": 24,
+      "loop_count": 0,
+      "filename_prefix": "H3_SHORT10_C",
+      "format": "video/h264-mp4",
+      "pingpong": false,
+      "save_output": true,
+      "save_metadata": true,
+      "trim_to_audio": false,
+      "pix_fmt": "yuv420p",
+      "crf": 19,
+      "videopreview": {
+        "paused": false,
+        "hidden": false,
+        "params": {
+          "storageProvider": "tos",
+          "metadata": {
+            "kind": "video",
+            "width": 1216,
+            "height": 672,
+            "duration": 5.166666666666667,
+            "fps": 24,
+            "frame_count": 124
+          },
+          "cos_url": "https://rh-comfyui01.tos-cn-beijing.volces.com/0bda426bcfea2b97ff263ebac2036b97/output/YZ_H3__00002_p82-audio_kxkqy_1791910446.mp4",
+          "workflow": "MMH3__00036.png",
+          "format": "video/h264-mp4",
+          "subfolder": "",
+          "label": "Normal",
+          "type": "output",
+          "frame_rate": 24,
+          "bucket": "rh-comfyui01",
+          "score": 0,
+          "filename": "MMH3__00036-audio.mp4",
+          "fullpath": "F:\\ComfyUI\\ComfyUI\\output\\MMH3__00036-audio.mp4",
+          "objectKey": "0bda426bcfea2b97ff263ebac2036b97/output/YZ_H3__00002_p82-audio_kxkqy_1791910446.mp4",
+          "id": "5ec95bc1-c3cd-4e98-9689-bd69407818de"
+        }
+      }
+    }
+  },
+  "19": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "CH_父亲陪护.png",
+      "upload": "image"
+    }
+  },
+  "23": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "资产｜A08-ID 主治医生·身份母图.png",
+      "upload": "image"
+    }
+  },
+  "261": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "329",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 12,
+      "denoise": 1
+    }
+  },
+  "397": {
+    "class_type": "SelfLiftH3Sampler",
+    "inputs": {
+      "model": [
+        "329",
+        0
+      ],
+      "positive": [
+        "265",
+        0
+      ],
+      "negative": [
+        "328",
+        0
+      ],
+      "vae": [
+        "36",
+        0
+      ],
+      "latent_image": [
+        "265",
+        1
+      ],
+      "sampler": [
+        "255",
+        0
+      ],
+      "sigmas": [
+        "261",
+        0
+      ],
+      "seed": 181314295262147,
+      "cfg": 1,
+      "transition_step": 6,
+      "lowres_scale": 0.6000000000000001,
+      "rho": 0,
+      "w_min": 0.5,
+      "w_max": 1,
+      "upscaler_model": "h3_upscaler_lms_v0.1.safetensors",
+      "highres_tiling": true,
+      "upscaler_unload": true
+    }
+  },
+  "308": {
+    "class_type": "忽略多组孤海",
+    "inputs": {}
+  },
+  "265": {
+    "class_type": "MiniMaxH3ReferenceToVideo",
+    "inputs": {
+      "clip": [
+        "38",
+        0
+      ],
+      "vae": [
+        "36",
+        0
+      ],
+      "audio_vae": [
+        "37",
+        0
+      ],
+      "ref_images.ref_image_0": [
+        "19",
+        0
+      ],
+      "ref_images.ref_image_1": [
+        "23",
+        0
+      ],
+      "ref_images.ref_image_2": [
+        "43",
+        0
+      ],
+      "ref_images.ref_image_3": [
+        "49",
+        0
+      ],
+      "ref_images.ref_image_4": [
+        "50",
+        0
+      ],
+      "ref_videos.ref_video_0": [
+        "25",
+        0
+      ],
+      "ref_audios.ref_audio_0": [
+        "14",
+        0
+      ],
+      "ref_audios.ref_audio_1": [
+        "15",
+        0
+      ],
+      "prompt": [
+        "263",
+        0
+      ],
+      "width": [
+        "252",
+        0
+      ],
+      "height": [
+        "252",
+        1
+      ],
+      "length": [
+        "250",
+        1
+      ],
+      "ref_image_size": "match",
+      "ref_images.ref_image_5": [
+        "51",
+        0
+      ]
+    }
+  },
+  "263": {
+    "class_type": "Text",
+    "inputs": {
+      "text": "图1为父亲，图2为医生，图3为病房。夜间病房，父亲坐在画面左侧，医生站在右侧。写实电影画面，普通话对白，无字幕，无背景音乐。\n\n0—4秒：父亲肩后过肩近景，前景仅见父亲肩膀，画面主体是站立的医生。医生说：“有个好消息。”\n4—7秒：硬切父亲面部特写。父亲抬眼问：“真的？”\n7—10秒：硬切双人近景。医生站着点头，说：“嗯。”父亲微笑。"
+    }
+  },
+  "259": {
+    "class_type": "PrimitiveFloat",
+    "inputs": {
+      "value": 10
+    }
+  },
+  "252": {
+    "class_type": "ResolutionSelector",
+    "inputs": {
+      "aspect_ratio": "16:9 (Widescreen)",
+      "megapixels": 0.8,
+      "multiple": 32
+    }
+  },
+  "307": {
+    "class_type": "忽略多组孤海",
+    "inputs": {}
+  }
+}

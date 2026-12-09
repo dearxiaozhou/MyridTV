@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
-sys.path.insert(0, r'D:\APP\MyridTV')
+# 仓库根按本文件位置推导，避免写死本机 D:\APP\MyridTV（CI clone 无此路径）。
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 import myridtv_short_drama as sd
 
 def test_filter_midshot_props():
@@ -107,7 +109,7 @@ def test_normalize_storyboard_draft():
     print('OK normalize storyboard draft')
 
 def test_pipeline_order_markers():
-    src = Path(r'D:\APP\MyridTV\myridtv_short_drama.py').read_text(encoding='utf-8')
+    src = (ROOT / 'myridtv_short_drama.py').read_text(encoding='utf-8')
     assert 'storyboard_first":True' in src.replace(' ', '')
     assert "编写分镜脚本" in src
     assert "按镜头提取资产" in src
@@ -115,7 +117,7 @@ def test_pipeline_order_markers():
     assert "save-storyboard-draft" in src
     assert "normalize_storyboard_draft" in src
     assert "旧路径：资产全部完成才进入传统" in src
-    html = Path(r'D:\APP\MyridTV\_internal\static\short-drama.html').read_text(encoding='utf-8')
+    html = (ROOT / '_internal' / 'static' / 'short-drama.html').read_text(encoding='utf-8')
     assert "let V=['script','asset','shot','film']" in html
     assert 'data-v="board"' in html
     assert 'id="v-board"' in html
@@ -133,11 +135,11 @@ def test_pipeline_order_markers():
     import re as _re
     assert _re.search(r'short-drama-board\.js\?v=0\.23\.\d+', html), 'short-drama 版本戳缺失'
     assert 'short-drama-board.js' in html
-    board_js = Path(r'D:\APP\MyridTV\_internal\static\js\short-drama-board.js').read_text(encoding='utf-8')
+    board_js = (ROOT / '_internal' / 'static' / 'js' / 'short-drama-board.js').read_text(encoding='utf-8')
     assert 'function flowViews' in board_js and 'function renderBoard' in board_js
     assert "['script','board','asset','shot','film']" in board_js
     assert "['script','asset','shot','film']" in board_js
-    home = Path(r'D:\APP\MyridTV\_internal\static\js\short-drama-home.js').read_text(encoding='utf-8')
+    home = (ROOT / '_internal' / 'static' / 'js' / 'short-drama-home.js').read_text(encoding='utf-8')
     assert _re.search(r"['\"]v['\"]\s*,\s*'0\.23\.\d+'", home) or _re.search(r"v:\s*'0\.23\.\d+'", home), 'home 版本戳缺失'
     assert "board:'文本分镜'" in home
     print('OK pipeline / UI order markers')
