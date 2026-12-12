@@ -164,6 +164,28 @@ def verify_manifest(manifest: dict, public_key_file: Path) -> None:
         raise ValueError("update manifest signature is invalid") from exc
 
 
+def _merged_proxies(url: str) -> dict:
+    """按请求 scheme 合并代理设置。
+
+    坑：urllib 只有在「完全没有任何代理环境变量」时才回退读 Windows 系统
+    （注册表）代理。桌面快捷方式启动的进程常只继承用户级的 HTTP_PROXY
+    （没有 HTTPS_PROXY），于是 https 请求绕过本地代理直连，被重置后静默
+    落到过期的 Gitee 镜像，更新检查误报「已是最新」。这里显式补齐缺失
+    scheme 的系统代理（环境变量优先，注册表兜底）。
+    """
+    proxies = dict(urllib.request.getproxies_environment())
+    scheme = urllib.parse.urlsplit(url).scheme
+    if scheme not in proxies:
+        getter = getattr(urllib.request, "getproxies_registry", None)
+        if getter is not None:
+            try:
+                for key, value in getter().items():
+                    proxies.setdefault(key, value)
+            except Exception:  # noqa: BLE001 - 注册表读取失败就当无代理
+                pass
+    return proxies
+
+
 def get_bytes(url: str, limit: int, allow_local: bool = False, fast: bool = False,
               mirror_hosts: list[tuple[str, str]] | None = None) -> bytes:
     parsed = urllib.parse.urlsplit(url)
@@ -179,9 +201,12 @@ def get_bytes(url: str, limit: int, allow_local: bool = False, fast: bool = Fals
     timeout = 8 if fast else 30
     for cand in candidates:
         request = urllib.request.Request(cand, headers={"User-Agent": "MyridTV-Updater/1"})
+        proxies = _merged_proxies(cand)
+        opener = (urllib.request.build_opener(urllib.request.ProxyHandler(proxies))
+                  if proxies else urllib.request.build_opener())
         for attempt in range(per_candidate):
             try:
-                with urllib.request.urlopen(request, timeout=timeout) as response:
+                with opener.open(request, timeout=timeout) as response:
                     data = response.read(limit + 1)
                 if len(data) > limit:
                     raise ValueError("update download exceeds size limit")
