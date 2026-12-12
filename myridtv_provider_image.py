@@ -106,6 +106,8 @@ def generic_image_endpoint(provider):
             return override
         path = override if override.startswith("/") else "/" + override
         return base + path
+    if urllib.parse.urlsplit(base).hostname == "oneimg.cc":
+        return base + "/images/generations"
     return base + "/image/generations"
 
 

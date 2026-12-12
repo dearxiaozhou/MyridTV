@@ -54,7 +54,7 @@ function canvasAgentGenModelLabel(model, providerId){
         : /(text-to-image|txt2img|文生图)/i.test(m) ? '（文生图）' : '';
     if(m.includes('图生图') || m.includes('文生图')) kindHint = '';
     // 优先用 API 设置里的自定义显示名（与 composer 模型下拉同一来源）
-    const pid = providerId || presetAgentGenProviderId() || 'runninghub';
+    const pid = providerId || presetAgentGenProviderId() || '';
     const disp = (typeof providerModelDisplayName === 'function') ? deps.providerModelDisplayName(pid, m) : '';
     if(disp && disp !== m) return disp + (kindHint && !disp.includes('图生图') && !disp.includes('文生图') ? kindHint : '');
     return m + kindHint;
@@ -228,7 +228,7 @@ function renderCanvasAgentSettingsPanel(){
     chatModelSel.innerHTML = [...new Set([activeChatModel, ...chatModels].filter(Boolean))].map(m => `<option value="${deps.escapeHtml(m)}" ${m === activeChatModel ? 'selected' : ''}>${deps.escapeHtml(m)}</option>`).join('');
     // 生图控件无论哪种模式都渲染
     const genProviders = canvasAgentGenProviders();
-    const activeGenProvider = genProviders.some(p => p.id === preset.genProviderId) ? preset.genProviderId : (genProviders[0]?.id || 'runninghub');
+    const activeGenProvider = genProviders.some(p => p.id === preset.genProviderId) ? preset.genProviderId : (genProviders[0]?.id || '');
     genProviderSel.innerHTML = genProviders.map(p => `<option value="${deps.escapeHtml(p.id)}" ${p.id === activeGenProvider ? 'selected' : ''}>${deps.escapeHtml(p.name || p.id)}</option>`).join('');
     const genModels = canvasAgentGenModelsFor(activeGenProvider);
     const activeGenModel = canvasAgentResolveGenModel(activeGenProvider, preset.genModel, 't2i');
@@ -244,7 +244,7 @@ function renderCanvasAgentSettingsPanel(){
     const gen2QualitySel = el('canvasAgentGen2Quality');
     if(gen2ProviderSel){
         const gen2Providers = canvasAgentGenProviders();
-        const activeGen2Provider = gen2Providers.some(p => p.id === preset.gen2ProviderId) ? preset.gen2ProviderId : (gen2Providers[0]?.id || 'runninghub');
+        const activeGen2Provider = gen2Providers.some(p => p.id === preset.gen2ProviderId) ? preset.gen2ProviderId : (gen2Providers[0]?.id || '');
         gen2ProviderSel.innerHTML = gen2Providers.map(p => `<option value="${deps.escapeHtml(p.id)}" ${p.id === activeGen2Provider ? 'selected' : ''}>${deps.escapeHtml(p.name || p.id)}</option>`).join('');
         const gen2Models = canvasAgentGenModelsFor(activeGen2Provider);
         let activeGen2Model = canvasAgentResolveGenModel(activeGen2Provider, preset.gen2Model, 'i2i');
@@ -262,12 +262,12 @@ function collectCanvasAgentSettings(){
     return {
         chatProviderId: (el('canvasAgentSelect')?.value || ''),
         chatModel: (chatModelSel.value || deps.canvasAgentConfiguredChatModel()),
-        genProviderId: (el('canvasAgentGenProvider')?.value || 'runninghub'),
+        genProviderId: (el('canvasAgentGenProvider')?.value || ''),
         genModel: (el('canvasAgentGenModel')?.value || ''),
         ratio: (el('canvasAgentGenRatio')?.value || 'landscape43'),
         resolution: (el('canvasAgentGenResolution')?.value || '2k'),
         quality: (el('canvasAgentGenQuality')?.value || 'medium'),
-        gen2ProviderId: (el('canvasAgentGen2Provider')?.value || 'runninghub'),
+        gen2ProviderId: (el('canvasAgentGen2Provider')?.value || ''),
         gen2Model: (el('canvasAgentGen2Model')?.value || ''),
         gen2Ratio: (el('canvasAgentGen2Ratio')?.value || 'landscape43'),
         gen2Resolution: (el('canvasAgentGen2Resolution')?.value || '2k'),
@@ -301,9 +301,9 @@ function buildCanvasAgentGenerationPreset(preset, kind='t2i'){
     const resolution = (isI2I ? preset.gen2Resolution : preset.resolution) || '4k';
     const size = D("SIZE_MAP")[ratioKey]?.[resolution] || D("SIZE_MAP")[ratioKey]?.['4k'] || '3840x2160';
     return {
-        provider_id: (isI2I ? preset.gen2ProviderId : preset.genProviderId) || 'runninghub',
+        provider_id: (isI2I ? preset.gen2ProviderId : preset.genProviderId) || '',
         model: canvasAgentResolveGenModel(
-            (isI2I ? preset.gen2ProviderId : preset.genProviderId) || 'runninghub',
+            (isI2I ? preset.gen2ProviderId : preset.genProviderId) || '',
             isI2I ? preset.gen2Model : preset.genModel,
             isI2I ? 'i2i' : 't2i'
         ),

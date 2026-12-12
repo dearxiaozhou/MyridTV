@@ -84,7 +84,7 @@ def _agent_inject_tool_guidance(messages, preset=None):
     )
     if isinstance(preset, dict) and preset:
         preset_desc = "当前生图预设(用户配置):平台={provider_id},模型={model},比例={aspectRatio},分辨率={resolution},质量={quality}。生成图片时默认使用这些参数,除非用户明确要求不同的参数。".format(
-            provider_id=preset.get("provider_id") or "runninghub",
+            provider_id=preset.get("provider_id") or "自动（第一个已配置生图模型的平台）",
             model=preset.get("model") or "按 API 设置中已配置的模型自动选择",
             aspectRatio=preset.get("aspectRatio") or "4:3",
             resolution=preset.get("resolution") or "2k",

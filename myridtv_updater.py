@@ -248,7 +248,7 @@ def apply_manifest(app_dir: Path, manifest: dict, allow_local: bool = False) -> 
     old_version = current_version(app_dir)
     target_version = manifest["version"]
     if version_tuple(target_version) <= version_tuple(old_version):
-        return {"status": "current", "version": old_version, "downloaded_files": 0}
+        return {"status": "current", "version": old_version, "static_version": old_version, "downloaded_files": 0}
 
     entries: list[tuple[Path, bytes]] = []
     seen: set[str] = set()

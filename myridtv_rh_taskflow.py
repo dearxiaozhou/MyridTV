@@ -21,7 +21,6 @@ import myridtv_runninghub_build
 import myridtv_task_console
 import myridtv_task_state
 import myridtv_volcengine
-import myridtv_tela
 
 _G_LOG_FILE = lambda: None
 _r_runninghub_api_base = lambda *a, **k: None
@@ -290,23 +289,6 @@ def refresh_canvas_task_state(task_id):
                 state = myridtv_task_state.update_task_state(task_id, status="failed", error=queried.get("error") or "火山视频任务失败", completed_at=time.time(), raw=queried.get("raw"), raw_status=queried.get("raw_status") or "")
             else:
                 state = myridtv_task_state.update_task_state(task_id, status="running", checked_at=time.time(), raw_status=queried.get("raw_status") or "running")
-        except Exception as exc:
-            state = myridtv_task_state.update_task_state(task_id, status="running", checked_at=time.time(), last_error=str(exc))
-    if state.get("backend") == "tela" and state.get("status") == "running" and state.get("provider_task_id"):
-        provider_task_id = state.get("provider_task_id")
-        try:
-            queried = myridtv_tela.query_tela_video_task(
-                state.get("provider_id") or "tela", provider_task_id, localize=True,
-                canvas_title=str(state.get("canvas_title") or ""),
-                canvas_id=str(state.get("canvas_id") or ""),
-                node_title=str(state.get("node_title") or ""),
-            )
-            if queried.get("status") == "succeeded":
-                state = myridtv_task_state.update_task_state(task_id, status="succeeded", result=queried.get("result") or {}, completed_at=time.time(), raw_status=queried.get("raw_status") or "", localized_at=time.time())
-            elif queried.get("status") == "failed":
-                state = myridtv_task_state.update_task_state(task_id, status="failed", error=queried.get("error") or "Tela 视频任务失败", completed_at=time.time(), raw=queried.get("raw"), raw_status=queried.get("raw_status") or "")
-            else:
-                state = myridtv_task_state.update_task_state(task_id, status="running", checked_at=time.time(), raw_status=queried.get("raw_status") or "queued")
         except Exception as exc:
             state = myridtv_task_state.update_task_state(task_id, status="running", checked_at=time.time(), last_error=str(exc))
     if state.get("backend") == "provider-openai" and state.get("status") == "running" and state.get("rh_task_id"):

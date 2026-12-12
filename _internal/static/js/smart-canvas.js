@@ -449,13 +449,13 @@ const CANVAS_AGENT_PRESET_KEY = 'smart_canvas_agent_model_preset_v1';
 const CANVAS_AGENT_PRESET_DEFAULTS = {
     chatProviderId: '',
     chatModel: '',
-    genProviderId: 'runninghub',
+    genProviderId: '',
     genModel: '',
     // 资产规范死规矩：默认 16:9(wide)+4k => SIZE_MAP.wide.4k = 3840x2160；旧值 landscape43/2k 会出 4:3/2048 系列，必错
     ratio: 'wide',
     resolution: '4k',
     quality: 'medium',
-    gen2ProviderId: 'runninghub',
+    gen2ProviderId: '',
     gen2Model: '',
     gen2Ratio: 'wide',
     gen2Resolution: '4k',
@@ -5771,7 +5771,7 @@ function smartComfyRandomValue(field){
     return Math.floor(value);
 }
 function setDynamicSetting(key, value, opts={}){
-    const numericKeys = new Set(['count','width','height','videoDuration','videoSteps','videoCfg','videoSeed','videoCrf','enhanceStrength','enhanceUpscaleRes','editUpscaleRes','customRatioWidth','customRatioHeight','customWidth','customHeight']);
+    const numericKeys = new Set(['count','width','height','videoDuration','enhanceStrength','enhanceUpscaleRes','editUpscaleRes','customRatioWidth','customRatioHeight','customWidth','customHeight']);
     const layoutKeys = new Set(['provider_id','model','resolution','ratio','videoProvider','videoModel','videoAspect','videoResolution','videoReferenceMode','videoExtendMode','comfyMode','comfyWorkflow','quality','count','enhanceUpscaleRes','editUpscaleRes','rhConfigKey','rhPayment','rhInstanceType']);
     settings[key] = numericKeys.has(key) && value !== '' ? Number(value) : value;
     if(key === 'provider_id') settings.model = '';
@@ -5823,40 +5823,6 @@ function setVideoSpecSetting(key, value){
         settings.videoResolution = value || '';
     } else if(key === 'videoGenerateAudio') {
         settings.videoGenerateAudio = !settings.videoGenerateAudio;
-    } else if(key === 'videoSteps') {
-        // Tela 专属：采样步数。12 步是细节与速度的甜点（实测 6 步细节量 6.9、
-        // 12 步 12.8、25 步反而掉到 7.9），空/非法落 12。
-        const n = Math.round(Number(value));
-        settings.videoSteps = (Number.isFinite(n) && n > 0) ? Math.min(60, n) : 6;
-    } else if(key === 'videoCfg') {
-        // Tela 专属：提示词服从度，空/非法落默认 1.0
-        const n = Number(value);
-        settings.videoCfg = (Number.isFinite(n) && n > 0) ? Math.min(20, n) : 1;
-    } else if(key === 'videoSeed') {
-        // Tela 专属：种子，-1 与 0 都表示随机；合法范围 -1 ~ 4294967295
-        const n = Math.trunc(Number(value));
-        settings.videoSeed = (Number.isFinite(n) && n >= -1) ? Math.min(4294967295, n) : 0;
-    } else if(key === 'videoPixFmt') {
-        // Tela 专属：输出像素格式。yuv420p 默认（文件小、色度减半）；
-        // yuv444p 保全色度，是"视频与图片色差大"最直接的一刀。
-        settings.videoPixFmt = (String(value).toLowerCase() === 'yuv444p') ? 'yuv444p' : 'yuv420p';
-    } else if(key === 'videoCrf') {
-        // Tela 专属：H.264 CRF，0=无损，16 为服务端默认；空值=交给服务端默认
-        if(String(value).trim() === '') { delete settings.videoCrf; }
-        else {
-            const n = Math.round(Number(value));
-            if(Number.isFinite(n) && n >= 0 && n <= 51) settings.videoCrf = n;
-            else delete settings.videoCrf;
-        }
-    } else if(key === 'videoNegPrompt') {
-        // Tela 专属：负面提示词。留空=后端用内置默认（治塑料感）；
-        // 只有 CFG>1 时才会下发给 Tela（官方限制）。
-        const text = String(value === undefined || value === null ? '' : value).trim();
-        if(text) settings.videoNegPrompt = text;
-        else delete settings.videoNegPrompt;
-    } else if(key === 'videoDeoil') {
-        // Tela 专属：去油开关（抑制磨皮/蜡质高光）。内置词不含风格词，3D 渲染也安全。
-        settings.videoDeoil = !settings.videoDeoil;
     } else {
         return;
     }
@@ -5884,22 +5850,6 @@ function syncVideoSpecControl(){
     });
     control.querySelectorAll('[data-param="videoDuration"]').forEach(input => {
         if(document.activeElement !== input) input.value = duration;
-    });
-    // Tela 专属参数：切节点/重渲染时回填当前节点自己的值，避免显示成上一个节点的设置
-    [['videoSteps', 6], ['videoCfg', 1], ['videoSeed', 0]].forEach(([key, fallback]) => {
-        control.querySelectorAll(`[data-param="${key}"]`).forEach(input => {
-            if(document.activeElement === input) return;
-            const raw = settings[key];
-            input.value = (raw === undefined || raw === null || raw === '') ? fallback : raw;
-        });
-    });
-    // 像素格式按钮激活态（420p 为默认，settings 里没显式值时也点亮 420p）
-    control.querySelectorAll('[data-param="videoNegPrompt"]').forEach(input => {
-        if(document.activeElement === input) return;
-        input.value = settings.videoNegPrompt || '';
-    });
-    control.querySelectorAll('[data-toggle-param="videoDeoil"]').forEach(btn => {
-        btn.classList.toggle('active', !!settings.videoDeoil);
     });
     control.querySelectorAll('[data-toggle-param="videoGenerateAudio"]').forEach(btn => {
         btn.classList.toggle('active', !!settings.videoGenerateAudio);

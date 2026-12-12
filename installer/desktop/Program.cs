@@ -953,21 +953,23 @@ internal sealed class MainWindow : Form
             var content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
             var response = await client.PostAsync(ProxyBaseUrl + "/api/update-check", content);
             var body = await response.Content.ReadAsStringAsync();
-            var current = "V" + (Application.ProductVersion ?? string.Empty).Split('+')[0];
+            var status = string.Empty; // 以后端 status 判定；exe 内嵌 ProductVersion 不随热更新变化，不能当当前版本
             var found = string.Empty;
             try
             {
                 using var doc = JsonDocument.Parse(body);
-                if (doc.RootElement.TryGetProperty("static_version", out var versionElement)) found = versionElement.GetString() ?? string.Empty;
+                if (doc.RootElement.TryGetProperty("status", out var statusElement) && statusElement.ValueKind == JsonValueKind.String) status = statusElement.GetString() ?? string.Empty;
+                if (doc.RootElement.TryGetProperty("static_version", out var versionElement) && versionElement.ValueKind == JsonValueKind.String) found = versionElement.GetString() ?? string.Empty;
             }
             catch { }
-            if (!string.IsNullOrWhiteSpace(found) && !string.Equals(found, current, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(status, "refresh_available", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(found))
             {
-                MessageBox.Show(this, "发现新版本 " + found + "，已下载到本地。\n保存好当前内容，重启 MyridTV 后生效。", "检查更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "发现新版本 " + found + "，界面文件已更新到本地。\n保存好当前内容，刷新或重启 MyridTV 后生效。", "检查更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             else
             {
-                MessageBox.Show(this, "当前已是最新版本（" + current + "）。", "检查更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var shown = !string.IsNullOrWhiteSpace(found) ? found : "V" + (Application.ProductVersion ?? string.Empty).Split('+')[0];
+                MessageBox.Show(this, "当前已是最新版本（" + shown + "）。", "检查更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
         catch (OperationCanceledException)

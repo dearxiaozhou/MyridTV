@@ -264,27 +264,6 @@ async function runApiVideoGeneration(prompt, refs, runSettings=D("settings")){
             trusted_asset: useAssetUris,
             reference_mode: referenceMode
         };
-        // Tela 本地服务参数：只在平台=tela 时透传，其它平台提交体保持原样。
-        if(String(runSettings.videoProvider || '').trim() === 'tela'){
-            const steps = Number(runSettings.videoSteps);
-            const cfg = Number(runSettings.videoCfg);
-            const seed = Number(runSettings.videoSeed);
-            if(steps > 0) payload.steps = steps;
-            if(Number.isFinite(cfg) && cfg > 0) payload.cfg = cfg;
-            if(Number.isFinite(seed)) payload.seed = seed;
-            // 色彩编码：yuv444p 保全色度（治"视频与图片色差大"），crf 0=无损
-            const pixFmt = String(runSettings.videoPixFmt || '').toLowerCase();
-            if(pixFmt === 'yuv444p' || pixFmt === 'yuv420p') payload.pix_fmt = pixFmt;
-            const crfRaw = runSettings.videoCrf;
-            if(crfRaw !== undefined && crfRaw !== null && String(crfRaw).trim() !== ''){
-                const crf = Math.round(Number(crfRaw));
-                if(Number.isFinite(crf) && crf >= 0 && crf <= 51) payload.crf = crf;
-            }
-            // 去油开关：后端据此下发内置"过度修饰"类负面词（不含风格词）。
-            if(runSettings.videoDeoil === true) payload.deoil = true;
-            const negPrompt = String(runSettings.videoNegPrompt || '').trim();
-            if(negPrompt) payload.prompt_neg = negPrompt;
-        }
         const result = await fetch('/api/canvas-video', {
             method:'POST',
             headers:{'Content-Type':'application/json'},

@@ -209,7 +209,7 @@ API_PROVIDER_REQUIRED_HINTS = {
     "model_protocols",
 }
 API_PROVIDER_LIST_KEYS = {"image_models", "chat_models", "video_models", "audio_models", "rh_apps", "rh_workflows"}
-REMOVED_NATIVE_PROVIDER_IDS = {"modelscope"}
+REMOVED_NATIVE_PROVIDER_IDS = {"modelscope", "runninghub", "volcengine"}
 API_PROVIDER_BOOL_KEYS = {
     "enabled",
     "primary",

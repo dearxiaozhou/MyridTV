@@ -274,7 +274,7 @@ write_static_app_config(json.dumps(APP_CONFIG, ensure_ascii=False, indent=2))
 TASKS = {}
 TASKS_LOCK = threading.Lock()
 PERSISTENT_TASKS_FILE = USER_DATA_DIR / "data" / "canvas_tasks.json"
-STATIC_VERSION = "2026.12.08.tela-crf8"
+STATIC_VERSION = "2026.12.10.cleanup"
 OUTPUT_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 # Windows 版 Python 的 mimetypes 不带 webp，猜不出来会回落成
 # application/octet-stream，浏览器按未知类型拒绝渲染（风格缩略图会全变空白）。
@@ -471,7 +471,6 @@ import myridtv_comfy
 import myridtv_runninghub
 import myridtv_rh_catalog
 import myridtv_volcengine
-import myridtv_tela
 
 myridtv_http.configure(lambda: runninghub_api_base())
 
@@ -552,11 +551,6 @@ myridtv_volcengine.configure(
     lambda source_url, service='auto': upload_cloud_media_direct(source_url, service=service),
     lambda task_id: _task_console_is_cancelled(task_id),
     lambda provider_id='', agent_entry=None: read_chat_key(provider_id, agent_entry),
-)
-
-myridtv_tela.configure(
-    lambda: LOG_FILE,
-    lambda task_id: _task_console_is_cancelled(task_id),
 )
 
 myridtv_libraries.configure(
@@ -707,11 +701,6 @@ def _probe_recovering_remote_tasks():
                 pending = []
                 for tid, st in list(myridtv_task_state.TASKS.items()):
                     if not isinstance(st, dict):
-                        continue
-                    # Tela 任务由 myridtv_tela.poll_tela_video_task 自行轮询 :8765，
-                    # 不能走 RunningHub reconcile —— vid_ 前缀查 RH 必得 FAILED，
-                    # 会把正在跑的 Tela 任务误标失败并套上火山错误文案。
-                    if str(st.get("backend") or "").strip().lower() == "tela":
                         continue
                     if str(st.get("status") or "").strip().lower() not in non_terminal:
                         continue
@@ -1058,7 +1047,7 @@ CANVAS_AGENT_MAX_INTERACTION_RETRIES = 2
 # 关闭方式：环境变量 MYRIDTV_AGENT_REASONING_EFFORT 设为空串。
 CANVAS_AGENT_REASONING_EFFORT = os.environ.get("MYRIDTV_AGENT_REASONING_EFFORT", "minimal").strip()
 _canvas_agent_reasoning_effort = {"enabled": bool(CANVAS_AGENT_REASONING_EFFORT)}
-CANVAS_AGENT_DEFAULT_PROVIDER = "runninghub"
+CANVAS_AGENT_DEFAULT_PROVIDER = ""
 
 
 def _agent_select_configured_image_model(provider_id, requested_model="", refs=None):
@@ -1643,15 +1632,6 @@ def _volcengine_canvas_title_for_output(canvas_id):
 
 def submit_volcengine_canvas_video_task(payload):
     return myridtv_volcengine.submit_volcengine_canvas_video_task(payload)
-
-def is_tela_canvas_video_payload(payload):
-    return myridtv_tela.is_tela_canvas_video_payload(payload)
-
-def submit_tela_canvas_video_task(payload):
-    return myridtv_tela.submit_tela_canvas_video_task(payload)
-
-def tela_fetch_models(payload=None):
-    return myridtv_tela.tela_fetch_models((payload or {}).get("provider_id") or "tela")
 
 def refresh_canvas_task_state(task_id):
     return myridtv_rh_taskflow.refresh_canvas_task_state(task_id)
@@ -2956,10 +2936,7 @@ class Handler(BaseHTTPRequestHandler):
     }
 
     def _postc_00(self, request_path, payload, canvas_route, canvas_id, workflow_route, workflow_name):
-        """do_POST 谓词链 #0：canvas-video 分流（Tela 直连 / 火山引擎）"""
-        if request_path == "/api/canvas-video" and is_tela_canvas_video_payload(payload):
-            self._send(200, submit_tela_canvas_video_task(payload))
-            return True
+        """do_POST 谓词链 #0：canvas-video 分流（火山引擎）"""
         if request_path == "/api/canvas-video" and is_volcengine_canvas_video_payload(payload):
             self._send(200, submit_volcengine_canvas_video_task(payload))
             return True

@@ -271,7 +271,7 @@ def _codex_bridge_protocol_instruction(tools, preset=None):
     ]
     if isinstance(preset, dict) and preset:
         lines.append("当前生图预设：{}".format(json.dumps({
-            "provider_id": preset.get("provider_id") or "runninghub",
+            "provider_id": preset.get("provider_id") or "自动（第一个已配置生图模型的平台）",
             "model": preset.get("model") or "按 API 设置中已配置的模型自动选择",
             "aspectRatio": preset.get("aspectRatio") or "4:3",
             "resolution": preset.get("resolution") or "2k",

@@ -89,7 +89,7 @@ def _agent_select_configured_image_model(provider_id, requested_model="", refs=N
                     return _r_normalize_model(model, refs)
         return _r_normalize_model(normalized_models[0], refs)
     if provider_id == _DEFAULT_PROVIDER:
-        raise RuntimeError("未找到默认生图模型：请在 API 设置的 RunningHub 下配置生图模型")
+        raise RuntimeError("未找到默认生图模型：请先配置生图平台和模型")
     if requested:
         return _r_normalize_model(requested, refs)
     raise RuntimeError("未找到默认生图模型：请先配置生图平台和模型")

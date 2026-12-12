@@ -114,11 +114,6 @@ function renderVideoSpecControl(){
     const aspect = deps.getSettings().videoAspect || '16:9';
     const resolution = deps.getSettings().videoResolution || '';
     const duration = deps.videoDurationValue(deps.getSettings());
-    // Tela 专属种子挪到"视频时长"那行右侧，和时长并排填满两列；
-    // 其它平台不渲染，时长单独占一格。
-    const isTela = String(deps.getSettings().videoProvider || '').trim() === 'tela';
-    const seedRaw = deps.getSettings().videoSeed;
-    const seedValue = (seedRaw === undefined || seedRaw === null) ? 0 : seedRaw;
     const aspectLabel = deps.videoAspectLabel(deps.getSettings());
     const resolutionLabelText = deps.videoResolutionLabel(deps.getSettings());
     const aspectOptions = deps.videoAspectOptions();
@@ -140,45 +135,16 @@ function renderVideoSpecControl(){
             </div>
             <div class="video-spec-section">
                 <div class="video-spec-title">视频时长</div>
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-                    <label class="duration-custom video-spec-custom-duration" style="margin:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px;">
-                        <input type="number" min="1" max="60" step="1" data-param="videoDuration" value="${duration}" style="width:0;flex:1 1 auto;min-width:0;">
-                        <span style="flex:0 0 auto;">秒</span>
-                    </label>
-                    ${isTela ? `<label class="duration-custom video-spec-custom-duration" style="margin:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px;">
-                        <span style="flex:0 0 auto;">种子</span>
-                        <input type="number" min="-1" max="4294967295" step="1" data-param="videoSeed" value="${seedValue}" style="width:0;flex:1 1 auto;min-width:0;">
-                    </label>` : ''}
-                </div>
+                <label class="duration-custom video-spec-custom-duration" style="margin:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px;">
+                    <input type="number" min="1" max="60" step="1" data-param="videoDuration" value="${duration}" style="width:0;flex:1 1 auto;min-width:0;">
+                    <span style="flex:0 0 auto;">秒</span>
+                </label>
             </div>
             <div class="video-spec-section">
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
                     ${renderVideoToggleControl('videoGenerateAudio', deps.tr('smart.videoGenerateAudio'), 'width:100%;box-sizing:border-box;justify-content:center;')}
-                    ${isTela ? renderVideoToggleControl('videoDeoil', '去油', 'width:100%;box-sizing:border-box;justify-content:center;') : ''}
                 </div>
             </div>
-            ${renderTelaAdvancedSection()}
-        </div>
-    </div>`;
-}
-// Tela 本地服务专属高级参数：仅在视频平台选到 tela 时出现，
-// 其它平台（火山/自定义）完全不渲染，避免影响既有面板。
-function renderTelaAdvancedSection(){
-    const s = deps.getSettings();
-    if(String(s.videoProvider || '').trim() !== 'tela') return '';
-    const steps = Number(s.videoSteps) > 0 ? Number(s.videoSteps) : 6;
-    const cfg = (s.videoCfg === undefined || s.videoCfg === null || s.videoCfg === '') ? 1 : Number(s.videoCfg);
-    return `<div class="video-spec-section">
-        <div class="video-spec-title">Tela 高级参数</div>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-            <label class="duration-custom video-spec-custom-duration" style="margin:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px;">
-                <span style="flex:0 0 auto;">步数</span>
-                <input type="number" min="1" max="60" step="1" data-param="videoSteps" value="${steps}" style="width:0;flex:1 1 auto;min-width:0;">
-            </label>
-            <label class="duration-custom video-spec-custom-duration" style="margin:0;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px;">
-                <span style="flex:0 0 auto;">CFG</span>
-                <input type="number" min="0" max="20" step="0.1" data-param="videoCfg" value="${cfg}" style="width:0;flex:1 1 auto;min-width:0;">
-            </label>
         </div>
     </div>`;
 }
@@ -348,7 +314,6 @@ function renderVideoEngineModelCombo(models){
         renderVideoAspectControl: renderVideoAspectControl,
         renderVideoResolutionControl: renderVideoResolutionControl,
         renderVideoSpecControl: renderVideoSpecControl,
-        renderTelaAdvancedSection: renderTelaAdvancedSection,
         renderImageSpecControl: renderImageSpecControl,
         renderVideoToggleControl: renderVideoToggleControl,
         renderVideoReferenceModeControl: renderVideoReferenceModeControl,
