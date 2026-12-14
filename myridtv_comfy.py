@@ -217,6 +217,19 @@ def _is_bundled_runtime(py_path, comfy_dir):
     return False
 
 
+def _launch_script_priority(path):
+    """启动脚本挑选权重：GPU 脚本最优先，普通居中，纯 CPU 脚本垫底。
+
+    背景：ComfyUI 官方包若同时存在 run_cpu.bat 与 run_nvidia_gpu.bat，
+    按字母序 sorted() 会先命中 run_cpu.bat，导致独显机器跑成 CPU 模式。"""
+    name = Path(path).name.lower()
+    if "cpu" in name:
+        return 2
+    if "nvidia" in name or "gpu" in name or "cuda" in name:
+        return 0
+    return 1
+
+
 def _build_launch_cmd(comfy_dir, host, port):
     """根据本地路径推导 (cwd, args)；识别不了返回 None。
 
@@ -242,6 +255,8 @@ def _build_launch_cmd(comfy_dir, host, port):
                     "启动*.bat", "启动*.cmd"):
             hits = sorted(cur.glob(pat))
             if hits:
+                # 同权重内保持字母序（sorted 稳定）；GPU 脚本优先于纯 CPU 脚本
+                hits.sort(key=_launch_script_priority)
                 return (str(cur), [str(hits[0])])
     # main.py + 自带 python（当前层找不到运行时就看父层；系统 python 仅作最后兜底）
     for cur in dirs:

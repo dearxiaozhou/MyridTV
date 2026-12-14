@@ -744,7 +744,7 @@ Set-Content -LiteralPath $envExamplePath -Value $envExample -Encoding UTF8
 
 $stagedPythonDir = Join-Path $StageDir 'python'
 Copy-PythonRuntime -RuntimeSource $PythonDir -RuntimeDest $stagedPythonDir
-Install-PythonRuntimePackage -RuntimeSource $PythonDir -RuntimeDest $stagedPythonDir -Packages @('websockets>=13,<17', 'ecdsa>=0.19,<1')
+Install-PythonRuntimePackage -RuntimeSource $PythonDir -RuntimeDest $stagedPythonDir -Packages @('websockets>=13,<17', 'ecdsa>=0.19,<1', 'Pillow>=10,<13')
 Remove-StageLegacySensitiveFiles -TargetStageDir $StageDir
 # Sanitize-RunningHubCatalog -TargetStageDir $StageDir
 # 2026-12-09：此函数会把一份 V0.10.9 时代的硬编码模型清单（seedream/rhart/doubao 共 9 条）
